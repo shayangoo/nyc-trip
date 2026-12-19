@@ -561,8 +561,10 @@ function renderFilters() {
 function initMap() {
   mapInit = true;
   leafletMap = L.map("map").setView([40.742, -73.988], 12);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap contributors", maxZoom: 19
+  L.tileLayer("https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+    subdomains: ["0", "1", "2", "3"],
+    attribution: "&copy; Google Maps",
+    maxZoom: 20
   }).addTo(leafletMap);
   markerLayer = L.layerGroup().addTo(leafletMap);
   renderFilters();
