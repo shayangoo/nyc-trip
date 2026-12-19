@@ -660,30 +660,39 @@ function drawDayRoute() {
   if (!routeLayer || !routeMap) return;
   routeLayer.clearLayers();
   const day = ROUTE_DAYS[routeDayIdx];
-  const pts = [];
-  let stopNum = 0;
+  const stops = [];
 
   day.slots.forEach(s => {
     s.places.forEach(p => {
-      stopNum++;
-      const ll = [p.lat, p.lng];
-      pts.push(ll);
-      const icon = L.divIcon({
-        className: "",
-        html: `<div class="route-pin">${stopNum}</div>`,
-        iconSize: [26, 26],
-        iconAnchor: [13, 13]
-      });
-      L.marker(ll, { icon }).bindPopup(`
-        <div class="pop-title">${stopNum}. ${p.name}</div>
-        <span class="pop-cat" style="background:var(--accent)">${s.timeLabel} · ${s.drive}</span>
-        <div class="pop-addr">${s.note}</div>
-        <div class="pop-actions">
-          <a class="btn-sm btn-primary" href="${dirUrl(p.lat, p.lng)}" target="_blank" rel="noopener">🧭 Directions</a>
-          <a class="btn-sm" href="${p.url}" target="_blank" rel="noopener">Open in Maps</a>
-        </div>
-      `).addTo(routeLayer);
+      const prev = stops[stops.length - 1];
+      if (prev && Math.abs(prev.lat - p.lat) < 0.00005 && Math.abs(prev.lng - p.lng) < 0.00005) {
+        prev.times.push(`${s.timeLabel} · ${s.drive}`);
+        return;
+      }
+      stops.push({ ...p, times: [`${s.timeLabel} · ${s.drive}`], note: s.note });
     });
+  });
+
+  const pts = [];
+  stops.forEach((p, idx) => {
+    const stopNum = idx + 1;
+    const ll = [p.lat, p.lng];
+    pts.push(ll);
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="route-pin">${stopNum}</div>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+    L.marker(ll, { icon }).bindPopup(`
+      <div class="pop-title">${stopNum}. ${p.name}</div>
+      <span class="pop-cat" style="background:var(--accent)">${p.times.join(" → ")}</span>
+      <div class="pop-addr">${p.note}</div>
+      <div class="pop-actions">
+        <a class="btn-sm btn-primary" href="${dirUrl(p.lat, p.lng)}" target="_blank" rel="noopener">🧭 Directions</a>
+        <a class="btn-sm" href="${p.url}" target="_blank" rel="noopener">Open in Maps</a>
+      </div>
+    `).addTo(routeLayer);
   });
 
   if (pts.length > 1) {
