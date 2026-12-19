@@ -181,6 +181,7 @@ button{font:inherit;cursor:pointer;border:none;background:none}
     <div class="map-bar">
       <div class="chips" id="mapFilters"></div>
       <button class="loc-btn" id="locBtn" title="Center on my live location">◎ Me</button>
+      <button class="loc-btn" id="resetMapBtn" title="Reset map view">↺ Reset</button>
       <button class="sync-btn" id="syncBtn">↻ Sync</button>
     </div>
     <div id="spotsMap"></div>
@@ -741,34 +742,44 @@ function updateLiveLocation(lat, lng, acc) {
   document.getElementById("routeLocBtn").classList.add("on");
 }
 
-function startLiveLocation(targetMap, centerOnFix = false) {
-  if (!navigator.geolocation) return;
-  if (watchId === null) {
-    watchId = navigator.geolocation.watchPosition(
-      pos => {
-        updateLiveLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
-        if (centerOnFix && targetMap) {
-          targetMap.setView([pos.coords.latitude, pos.coords.longitude], 14);
-          centerOnFix = false;
-        }
-      },
-      () => {},
-      { enableHighAccuracy: true, maximumAge: 10000 }
-    );
-  } else if (centerOnFix && userPos && targetMap) {
-    targetMap.setView([userPos.lat, userPos.lng], 14);
-  }
+function startLiveLocation() {
+  if (!navigator.geolocation || watchId !== null) return;
+  watchId = navigator.geolocation.watchPosition(
+    pos => updateLiveLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
+    () => {},
+    { enableHighAccuracy: true, maximumAge: 10000 }
+  );
 }
 
-document.getElementById("routeLocBtn").onclick = () => {
+function centerOnMe(targetMap, btn) {
   if (!navigator.geolocation) return showToast("Geolocation not supported");
-  if (userPos && routeMap) routeMap.setView([userPos.lat, userPos.lng], 14);
-  else { showToast("Getting live location..."); startLiveLocation(routeMap, true); }
-};
-document.getElementById("locBtn").onclick = () => {
-  if (!navigator.geolocation) return showToast("Geolocation not supported");
-  if (userPos && spotsMap) spotsMap.setView([userPos.lat, userPos.lng], 14);
-  else { showToast("Getting live location..."); startLiveLocation(spotsMap, true); }
+  if (userPos && targetMap) {
+    targetMap.setView([userPos.lat, userPos.lng], 14);
+  }
+  const prev = btn.textContent;
+  if (!userPos) btn.textContent = "Locating...";
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      btn.textContent = prev;
+      updateLiveLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+      if (targetMap) targetMap.setView([pos.coords.latitude, pos.coords.longitude], 14);
+      startLiveLocation();
+    },
+    err => {
+      btn.textContent = prev;
+      if (!userPos) showToast(err.code === 1 ? "Location permission denied" : "Could not get location");
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+  );
+}
+
+document.getElementById("routeLocBtn").onclick = function() { centerOnMe(routeMap, this); };
+document.getElementById("locBtn").onclick = function() { centerOnMe(spotsMap, this); };
+document.getElementById("resetMapBtn").onclick = () => {
+  activeCats = new Set(Object.keys(CATS));
+  renderFilters();
+  drawMarkers();
+  if (spotsMap) spotsMap.setView([40.742, -73.988], 12);
 };
 
 function initRouteMap() {
@@ -783,7 +794,7 @@ function initRouteMap() {
   routeLayer = L.layerGroup().addTo(routeMap);
   renderDayControls();
   drawDayRoute();
-  startLiveLocation(routeMap, false);
+  startLiveLocation();
 }
 
 function renderFilters() {
@@ -825,7 +836,7 @@ function initSpotsMap() {
   markerLayer = L.layerGroup().addTo(spotsMap);
   renderFilters();
   drawMarkers();
-  startLiveLocation(spotsMap, false);
+  startLiveLocation();
 }
 
 document.getElementById("swMapBtn").onclick = () => {
