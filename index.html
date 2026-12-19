@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>NYC Trip · Dec 20–23</title>
+<title>NYC Trip · Dec 20–25</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 :root{--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--accent:#2563eb;--accent-bg:#eff6ff;--r:12px}
@@ -119,7 +119,7 @@ button{font:inherit;cursor:pointer;border:none;background:none}
   <div class="topbar-in">
     <div class="brand">
       <h1>New York Trip</h1>
-      <span id="clockTxt">Dec 20–23</span>
+      <span id="clockTxt">Dec 20–25</span>
     </div>
     <nav class="tabs">
       <button class="tab active" data-tab="itinerary">Itinerary</button>
@@ -315,8 +315,48 @@ const ITINERARY = [
     ]
   },
   {
-    day: "Wed–Sat Flex",
+    day: "Thu 12/24",
     date: "2026-12-24",
+    slots: [
+      { id:"thu-jh", start:"19:00", end:"22:00", leave:"06:15 PM", timeLabel:"7:00–10:00 PM", title:"Jackson Heights, Bengali Market & Dera", drive:"🚗 ~45 min drive", wiki:"Jackson Heights, Queens", icon:"🍛",
+        note:"Explore Jackson Heights & Bengali Market, and eat dinner at Dera Restaurant (7:00–10:00 PM).",
+        places:[
+          {name:"Dera Restaurant", url:"https://www.google.com/maps/search/?api=1&query=40.747758,-73.893419", lat:40.747758, lng:-73.893419},
+          {name:"Jackson Heights (74th St)", url:"https://www.google.com/maps/search/?api=1&query=40.7466,-73.8913", lat:40.746600, lng:-73.891300}
+        ]
+      },
+      { id:"thu-tram", start:"22:20", end:"23:30", leave:"10:00 PM", timeLabel:"10:00–11:30 PM", title:"Roosevelt Island Tramway & Hotel", drive:"🚗 ~20 min drive + ~35 min to hotel", wiki:"Roosevelt Island Tramway", icon:"🚡",
+        note:"Drive from Jackson Heights to the Roosevelt Island Tramway terminal on Roosevelt Island, park, ride the tram to Manhattan and back to the island, then walk back to the car and drive back to Home2 Suites Newark Airport.",
+        places:[
+          {name:"Roosevelt Island Tram (Island Station)", url:"https://www.google.com/maps/search/?api=1&query=40.757342,-73.954144", lat:40.757342, lng:-73.954144},
+          {name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}
+        ]
+      }
+    ]
+  },
+  {
+    day: "Fri 12/25",
+    date: "2026-12-25",
+    slots: [
+      { id:"fri-jummah", start:"13:00", end:"14:00", leave:"12:30 PM", timeLabel:"1:00–2:00 PM", title:"Jummah Prayer (Dar-Ul Islam or Rahmah)", drive:"🚗 ~10–15 min drive", wiki:"Newark, New Jersey", icon:"🕌",
+        note:"Masjid Dar-Ul Islam (Elizabeth, NJ): Jummah 1:00 PM (confirm: 908-469-4323) · Masjid Rahmah (Newark, NJ): Jummah 1:00 PM. Arrive ~12:45 PM for Khutbah.",
+        places:[
+          {name:"Masjid Dar-Ul Islam (1:00 PM)", url:"https://www.google.com/maps/search/?api=1&query=40.676622,-74.214768", lat:40.676622, lng:-74.214768},
+          {name:"Masjid Rahmah (1:00 PM)", url:"https://www.google.com/maps/search/?api=1&query=40.728245,-74.180013", lat:40.728245, lng:-74.180013}
+        ]
+      },
+      { id:"fri-cp", start:"14:45", end:"16:45", leave:"02:00 PM", timeLabel:"2:00–4:45 PM", title:"Drive to & Walk Central Park", drive:"🚗 ~45 min drive", wiki:"Central Park", icon:"🌳",
+        note:"Drive from the mosque to Central Park (~45 min), park nearby, and walk through Central Park (Gapstow Bridge, Wollman Rink, Belvedere Castle).",
+        places:[
+          {name:"Central Park", url:"https://www.google.com/maps/search/?api=1&query=40.782555,-73.965583", lat:40.782555, lng:-73.965583},
+          {name:"Gapstow Bridge", url:"https://www.google.com/maps/search/?api=1&query=40.766932,-73.973810", lat:40.766932, lng:-73.973810}
+        ]
+      }
+    ]
+  },
+  {
+    day: "Wed–Sat Flex",
+    date: "2026-12-26",
     slots: [
       { id:"flex-all", start:"00:00", end:"23:59", leave:"Flexible", timeLabel:"Rest of Wed–Sat", title:"Do Whatever / Flex Spots", drive:"Flexible", wiki:"Central Park", icon:"🗽",
         note:"Central Park · Freeman Alley · Little Italy · Nishaan (12pm–12am) · SoHo · Caffè Panna (1:30–9:30pm) · Jackson Heights (Thu) · Morgan Library (10:30am–5pm) · Yummy Cheese Pasta (12–11pm) · Drama Book Shop (10am–7pm) · NY Public Library (10am–6pm).",
@@ -423,7 +463,7 @@ function renderItinerary() {
   let activeId = null, nextUpcomingId = null;
 
   ITINERARY.forEach(day => {
-    if (day.date === "2026-12-24") return;
+    if (day.date === "2026-12-26") return;
     day.slots.forEach(s => {
       const st = parseDt(day.date, s.start), en = parseDt(day.date, s.end);
       if (now >= st && now <= en && !activeId) activeId = s.id;
@@ -496,10 +536,10 @@ window.toggleSlot = id => {
 
 function updateCountdown() {
   const now = new Date();
-  document.getElementById("clockTxt").textContent = now.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) + " · Dec 20–23";
+  document.getElementById("clockTxt").textContent = now.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) + " · Dec 20–25";
   let target = null, current = null;
   for (const day of ITINERARY) {
-    if (day.date === "2026-12-24") continue;
+    if (day.date === "2026-12-26") continue;
     for (const s of day.slots) {
       const lv = parseLeaveDt(day.date, s.leave, s.start);
       const st = parseDt(day.date, s.start);
