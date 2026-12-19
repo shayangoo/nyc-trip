@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>NYC Trip · Dec 20–23</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--accent:#2563eb;--accent-bg:#eff6ff;--r:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:none;background:none}
+
+.topbar{position:sticky;top:0;z-index:1000;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.topbar-in{max-width:960px;margin:0 auto;padding:10px 14px 0;display:flex;flex-direction:column;gap:8px}
+.brand{display:flex;align-items:center;justify-content:space-between}
+.brand h1{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.brand span{font-size:12px;color:var(--muted);font-weight:500}
+.tabs{display:flex;gap:4px}
+.tab{flex:1;padding:9px 8px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;text-align:center;transition:.15s}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.wrap{max-width:960px;margin:0 auto;padding:14px}
+.view{display:none}.view.active{display:block}
+.map-view.active{display:flex;flex-direction:column;height:calc(100dvh - 86px);max-width:100%;padding:0}
+
+.next-card{background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border-radius:var(--r);padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 14px rgba(15,23,42,.12)}
+.next-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;font-weight:600}
+.next-title{font-size:16px;font-weight:700;margin:2px 0}
+.next-meta{font-size:13px;color:#cbd5e1}
+.countdown{text-align:right;flex-shrink:0;background:rgba(255,255,255,.1);padding:8px 12px;border-radius:10px}
+.countdown .cd-num{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:#38bdf8}
+.countdown .cd-sub{font-size:11px;color:#94a3b8}
+
+.day-sec{margin-bottom:18px}
+.day-hdr{font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px 2px;display:flex;align-items:center;justify-content:space-between}
+.slot{background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:8px;overflow:hidden;transition:border-color .15s}
+.slot.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.slot-btn{width:100%;padding:12px 14px;display:flex;align-items:center;gap:10px;text-align:left}
+.slot-time{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-bg);padding:4px 8px;border-radius:6px;white-space:nowrap;flex-shrink:0}
+.slot.now .slot-time{background:var(--accent);color:#fff}
+.slot-head{flex:1;min-width:0}
+.slot-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot-sub{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.chev{font-size:12px;color:var(--muted);transition:transform .15s;flex-shrink:0}
+.slot.open .chev{transform:rotate(180deg)}
+.slot-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.slot.open .slot-body{display:block}
+.slot-grid{display:flex;gap:12px;margin-top:12px;align-items:flex-start}
+.slot-img{width:84px;height:84px;border-radius:8px;background:#e2e8f0;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted);overflow:hidden}
+.slot-img img{width:100%;height:100%;object-fit:cover}
+.slot-info{flex:1;min-width:0;font-size:13px;color:#334155}
+.slot-note{margin-bottom:8px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.badge{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;background:#f1f5f9;color:#475569}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.btn-sm{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn-sm:hover{background:#f1f5f9}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:#1d4ed8}
+
+.map-bar{background:#fff;border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;z-index:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--border);background:#fff;color:#334155;transition:.12s}
+.chip .dot{width:8px;height:8px;border-radius:50%}
+.chip.on{background:#0f172a;color:#fff;border-color:#0f172a}
+.sync-btn{padding:6px 11px;border-radius:8px;font-size:12px;font-weight:600;background:var(--accent-bg);color:var(--accent);border:1px solid #bfdbfe;white-space:nowrap}
+.sync-btn:hover{background:#dbeafe}
+#map{flex:1;width:100%;min-height:360px}
+.pop-title{font-size:14px;font-weight:700;margin-bottom:2px}
+.pop-cat{font-size:11px;font-weight:600;margin-bottom:6px;display:inline-block;padding:2px 7px;border-radius:5px;color:#fff}
+.pop-addr{font-size:12px;color:#475569;margin-bottom:8px}
+.pop-actions{display:flex;gap:6px}
+
+.search-box{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:14px;background:#fff;margin-bottom:12px;outline:none}
+.search-box:focus{border-color:var(--accent)}
+.cat-group{background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.cat-hdr{width:100%;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:14px}
+.cat-left{display:flex;align-items:center;gap:8px}
+.cat-dot{width:10px;height:10px;border-radius:50%}
+.cat-cnt{font-size:12px;font-weight:600;color:var(--muted)}
+.cat-list{display:none;border-top:1px solid var(--border)}
+.cat-group.open .cat-list{display:block}
+.spot-item{border-bottom:1px solid var(--border)}
+.spot-item:last-child{border-bottom:none}
+.spot-row{width:100%;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:13px;font-weight:500}
+.spot-row:hover{background:#f8fafc}
+.spot-detail{display:none;padding:0 14px 12px;background:#f8fafc}
+.spot-item.open .spot-detail{display:block}
+.spot-detail-in{display:flex;gap:12px;padding-top:8px;align-items:flex-start}
+.spot-thumb{width:72px;height:72px;border-radius:8px;background:#e2e8f0;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px}
+.spot-thumb img{width:100%;height:100%;object-fit:cover}
+.spot-meta{flex:1;min-width:0;font-size:12px;color:#475569}
+.spot-meta p{margin-bottom:6px}
+
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:600;z-index:2000;display:none}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:2000;display:none;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:14px;max-width:440px;width:100%;padding:16px}
+.modal h3{font-size:15px;margin-bottom:6px}
+.modal p{font-size:12px;color:var(--muted);margin-bottom:10px}
+.modal textarea{width:100%;height:90px;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:12px;margin-bottom:10px}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:520px){.next-card{flex-direction:column;align-items:stretch}.countdown{text-align:left;display:flex;justify-content:space-between;align-items:center}.slot-grid{flex-direction:column}.slot-img{width:100%;height:140px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <h1>New York Trip</h1>
+      <span id="clockTxt">Dec 20–23</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="itinerary">Itinerary</button>
+      <button class="tab" data-tab="map">Map</button>
+      <button class="tab" data-tab="spots">All Spots (<span id="spotTotal">127</span>)</button>
+    </nav>
+  </div>
+</header>
+
+<main id="tab-itinerary" class="wrap view active">
+  <div class="next-card" id="nextBanner">
+    <div>
+      <div class="next-label" id="nextLabel">Next Event</div>
+      <div class="next-title" id="nextTitle">Loading...</div>
+      <div class="next-meta" id="nextMeta"></div>
+    </div>
+    <div class="countdown">
+      <div class="cd-num" id="cdNum">--:--:--</div>
+      <div class="cd-sub" id="cdSub">until leave</div>
+    </div>
+  </div>
+  <div id="itineraryList"></div>
+</main>
+
+<section id="tab-map" class="view map-view">
+  <div class="map-bar">
+    <div class="chips" id="mapFilters"></div>
+    <button class="sync-btn" id="syncBtn">↻ Sync Map</button>
+  </div>
+  <div id="map"></div>
+</section>
+
+<main id="tab-spots" class="wrap view">
+  <input type="search" class="search-box" id="spotSearch" placeholder="Search 127 NYC spots...">
+  <div id="spotsAccordion"></div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="syncModal">
+  <div class="modal">
+    <h3>Sync Google Maps List</h3>
+    <p>Direct browser fetch was blocked by CORS. Open your <a href="https://maps.app.goo.gl/6rLxjRptyvTgDvBa7" target="_blank" style="color:var(--accent);text-decoration:underline">Google Maps list</a>, or paste updated JSON or spot names (one per line) below:</p>
+    <textarea id="syncInput" placeholder="Paste Google Maps list JSON, or spot names (one per line)..."></textarea>
+    <div class="modal-actions">
+      <button class="btn-sm" id="syncCancel">Cancel</button>
+      <button class="btn-sm btn-primary" id="syncApply">Update Map</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const CATS = {
+  food:      { label: "Food & Halal",     color: "#ef4444", icon: "🍽️" },
+  coffee:    { label: "Coffee & Bakery",  color: "#f59e0b", icon: "☕" },
+  books:     { label: "Books & Library",  color: "#6366f1", icon: "📚" },
+  museums:   { label: "Museums & Art",    color: "#a855f7", icon: "🏛️" },
+  landmarks: { label: "Landmarks",        color: "#0ea5e9", icon: "🗽" },
+  parks:     { label: "Parks & Rinks",    color: "#10b981", icon: "🌳" },
+  shopping:  { label: "Shop & Theater",   color: "#ec4899", icon: "🛍️" },
+  transit:   { label: "Hotels & Transit", color: "#64748b", icon: "🏨" }
+};
+
+const DEFAULT_SPOTS = [{"name":"Yummy Cheese Pasta","cat":"food","lat":40.762192,"lng":-73.990236,"addr":"","note":"","ftid":"0x89c259348615a795:0x794ea4a626e41164"},{"name":"Statue of Liberty Parking Lot #8","cat":"transit","lat":40.707669,"lng":-74.040188,"addr":"","note":"","ftid":"0x89c250bcc04f065d:0xb7d1e62eaa511665"},{"name":"Mr P Pizzeria Halal Food","cat":"food","lat":40.752575,"lng":-73.985399,"addr":"","note":"","ftid":"0x89c259ece60b923b:0xdc938c52ba3bbfb9"},{"name":"The Shed","cat":"museums","lat":40.753453,"lng":-74.002813,"addr":"","note":"","ftid":"0x89c259b69d52fa93:0xbc29576d339ba875"},{"name":"Masjid Rahmah","cat":"transit","lat":40.728245,"lng":-74.180013,"addr":"","note":"","ftid":"0x89c25371e45cc327:0xe3eefcfd1a57e426"},{"name":"Masjid Dar-Ul Islam","cat":"transit","lat":40.676622,"lng":-74.214768,"addr":"","note":"","ftid":"0x89c252adace7e157:0x20ad1fb15501a5d1"},{"name":"Home2 Suites by Hilton Newark Airport","cat":"transit","lat":40.709579,"lng":-74.171472,"addr":"","note":"","ftid":"0x89c253b561e3d425:0xb5026ba7b316cb0d"},{"name":"Dera Restaurant","cat":"food","lat":40.747758,"lng":-73.893419,"addr":"","note":"","ftid":"0x89c25f06b653e31b:0xf1fc68fd15141be8"},{"name":"BK HALAL GRILL","cat":"food","lat":40.696348,"lng":-73.974294,"addr":"","note":"","ftid":"0x89c25b8aac5ca83f:0xd33c1a1b0310954"},{"name":"BB Halal Food Inc","cat":"food","lat":40.745921,"lng":-73.993794,"addr":"","note":"","ftid":"0x89c259a543f366f5:0xa697f281ae94fa27"},{"name":"Stash Burger","cat":"food","lat":40.72998,"lng":-74.00023,"addr":"","note":"","ftid":"0x89c259d4b5cb9ed1:0x2763bca5fc230c06"},{"name":"Beef Up Noodle 2","cat":"food","lat":40.740204,"lng":-74.001872,"addr":"Beef Up Noodle 2, 98 8th Avenue, W 15th St, New York, NY 10011","note":"","ftid":"0x89c2593bbff5f355:0xf786a49d7525f091"},{"name":"SoHo","cat":"landmarks","lat":40.724591,"lng":-74.001917,"addr":"SoHo, New York, NY","note":"","ftid":"0x89c2598c5e51e2f3:0xce2f3449f490f818"},{"name":"Little Italy","cat":"landmarks","lat":40.719141,"lng":-73.997327,"addr":"Little Italy, New York, NY 10013","note":"","ftid":"0x89c2598845057def:0x9ecf1b969fbbb484"},{"name":"TRIBECA DELI GRILL","cat":"food","lat":40.714948,"lng":-74.007719,"addr":"TRIBECA DELI GRILL, 159 Church St, New York, NY 10007","note":"","ftid":"0x89c25b084e43487d:0xa1b680345d1ccb8a"},{"name":"Bagel Point","cat":"coffee","lat":40.72549,"lng":-73.952021,"addr":"","note":"","ftid":"0x89c25978741d040d:0x13d596ea4025cac9"},{"name":"Good Morning Breakfast","cat":"coffee","lat":40.746996,"lng":-73.98829,"addr":"","note":"","ftid":"0x89c259511cd10f77:0xd675991485dc45d2"},{"name":"Freeman Alley","cat":"landmarks","lat":40.721665,"lng":-73.992598,"addr":"","note":"","ftid":"0x89c2598677654d75:0x2d296ce0ba8bb473"},{"name":"Pookie Bakery","cat":"coffee","lat":40.643159,"lng":-73.970198,"addr":"","note":"","ftid":"0x89c25b3b68c32661:0x30b3a3b1e2677eb4"},{"name":"Whitehall Terminal","cat":"transit","lat":40.701085,"lng":-74.013101,"addr":"","note":"","ftid":"0x89c25a13429ffc47:0x65b6e24de222eb6"},{"name":"The Met Cloisters","cat":"museums","lat":40.864863,"lng":-73.931727,"addr":"","note":"","ftid":"0x89c2f40170f2a62b:0x9191e7fa95df29ad"},{"name":"Mast Books","cat":"books","lat":40.724721,"lng":-73.984326,"addr":"","note":"","ftid":"0x89c25982c0737a05:0xdb0d0625e12ee084"},{"name":"Levain Bakery","cat":"coffee","lat":40.781526,"lng":-73.979286,"addr":"","note":"","ftid":"0x89c258891c619eb1:0x42d5a958e823d690"},{"name":"Bergdorf Goodman","cat":"shopping","lat":40.763482,"lng":-73.974015,"addr":"","note":"","ftid":"0x89c258fa82e412bd:0x233ca20b60098539"},{"name":"Saks Fifth Avenue","cat":"shopping","lat":40.758138,"lng":-73.977256,"addr":"","note":"","ftid":"0x89c258fea03b0371:0x9b2e542db73cb4be"},{"name":"New York Stock Exchange","cat":"landmarks","lat":40.706877,"lng":-74.011265,"addr":"","note":"","ftid":"0x89c25a161980d8a1:0x9e5797d5a981701d"},{"name":"Rockefeller Plaza","cat":"landmarks","lat":40.759375,"lng":-73.979973,"addr":"","note":"","ftid":"0x89c258fed13413e3:0x5c62dc09ad40a02e"},{"name":"Statue of Liberty","cat":"landmarks","lat":40.689249,"lng":-74.0445,"addr":"","note":"","ftid":"0x89c25090129c363d:0x40c6a5770d25022b"},{"name":"Arte Museum New York","cat":"museums","lat":40.747266,"lng":-74.008927,"addr":"","note":"","ftid":"0x89c259003c10550b:0x5af05e1946d0fab5"},{"name":"Gershwin Theatre","cat":"shopping","lat":40.76252,"lng":-73.985084,"addr":"","note":"","ftid":"0x89c2585631334765:0x5dbf06b70e5364d8"},{"name":"Gapstow Bridge","cat":"parks","lat":40.766931,"lng":-73.97381,"addr":"","note":"","ftid":"0x89c258f1a42c126b:0x3bb0cf29118ad044"},{"name":"Grace Street Coffee & Desserts","cat":"coffee","lat":40.747819,"lng":-73.986515,"addr":"","note":"","ftid":"0x89c259a8e1682bf5:0xea388e8841a2955e"},{"name":"Pillow-Cat Books","cat":"books","lat":40.728636,"lng":-73.986198,"addr":"","note":"","ftid":"0x89c259ecd980354d:0x2e04f0f8c28c7c4a"},{"name":"Boka","cat":"food","lat":40.727673,"lng":-73.988892,"addr":"","note":"","ftid":"0x89c2590074bd44cf:0x7cd04d6dec60ce50"},{"name":"Garden Market","cat":"food","lat":40.725035,"lng":-73.946677,"addr":"","note":"","ftid":"0x89c2593a95cedeff:0x13c4bba30dfab4b9"},{"name":"A-Frame Cafe","cat":"coffee","lat":40.724283,"lng":-73.996737,"addr":"","note":"","ftid":"0x89c2599db4b2e863:0x4f2aa7b0d8a9c90d"},{"name":"L'Alliance New York Florence Gould Theater","cat":"shopping","lat":40.763586,"lng":-73.970676,"addr":"","note":"","ftid":"0x89c258effed7b8b9:0xfec6ab518a7647a"},{"name":"Manhattan Bridge","cat":"parks","lat":40.707389,"lng":-73.990716,"addr":"","note":"","ftid":"0x89c25a2e26e5abe3:0x87c5c2a43af9000f"},{"name":"Westsider Rare & Used Books Inc.","cat":"books","lat":40.78474,"lng":-73.979021,"addr":"","note":"","ftid":"0x89c2588624ba253b:0xec73e3934d4db5a6"},{"name":"The Museum of Modern Art","cat":"museums","lat":40.761433,"lng":-73.977622,"addr":"","note":"","ftid":"0x89c258f97bdb102b:0xea9f8fc0b3ffff55"},{"name":"LeFrak Center at Lakeside","cat":"landmarks","lat":40.657275,"lng":-73.964161,"addr":"","note":"","ftid":"0x89c25b14173520b9:0x66e061ffe4f33ff6"},{"name":"192 Books","cat":"books","lat":40.746606,"lng":-74.004767,"addr":"","note":"","ftid":"0x89c259b85d5666a7:0xee66dcd8f574ee2e"},{"name":"Schermerhorn Row, South Street Seaport Museum","cat":"museums","lat":40.706642,"lng":-74.003669,"addr":"","note":"","ftid":"0x89c25a147a6003d7:0x2ff338a29cc1a1de"},{"name":"Brooklyn Museum","cat":"museums","lat":40.671206,"lng":-73.963631,"addr":"","note":"","ftid":"0x89c25b0a449c39c9:0xc62355aa46c985fa"},{"name":"Alabaster Bookshop","cat":"books","lat":40.733043,"lng":-73.990223,"addr":"","note":"","ftid":"0x89c259993c5434a5:0xe98f2d45d0f55bb4"},{"name":"The Museum at FIT","cat":"museums","lat":40.746449,"lng":-73.994427,"addr":"","note":"","ftid":"0x89c259ab452a3ecd:0xfebb12df4562b310"},{"name":"Kaafi By Chaiguy","cat":"coffee","lat":40.719401,"lng":-73.988949,"addr":"","note":"","ftid":"0x89c259886b3c6d97:0x5a52e098c0a33169"},{"name":"The Corner Bookstore","cat":"books","lat":40.785149,"lng":-73.955503,"addr":"","note":"","ftid":"0x89c258a3c52c3b4f:0xe6768ee7abbfef41"},{"name":"Poets House","cat":"books","lat":40.71605,"lng":-74.016329,"addr":"","note":"","ftid":"0x89c25a1c9f95cf09:0x4665f983f9a0fc48"},{"name":"Kaafi by Chaiguy","cat":"coffee","lat":40.803847,"lng":-73.948686,"addr":"","note":"","ftid":"0x89c2f700091a29bd:0xc62af3ef1e553fb4"},{"name":"Grounds Donut House","cat":"coffee","lat":40.819506,"lng":-73.817287,"addr":"","note":"","ftid":"0x89c28b17895ad65d:0xcd737dd61842255f"},{"name":"Cartier Fifth Avenue Mansion","cat":"shopping","lat":40.759551,"lng":-73.976038,"addr":"","note":"","ftid":"0x89c258fbf1a24d61:0xfe8ede962b752f29"},{"name":"Elevated Acre","cat":"parks","lat":40.703336,"lng":-74.008576,"addr":"","note":"","ftid":"0x89c25a15c8ffffff:0x3059dd06b503d1af"},{"name":"The Original Caribbean King","cat":"food","lat":40.716315,"lng":-73.959058,"addr":"","note":"","ftid":"0x89c259c5eff8545f:0xcacaee0043bbb23f"},{"name":"The Drama Book Shop","cat":"books","lat":40.754961,"lng":-73.990802,"addr":"","note":"","ftid":"0x89c259acb066092b:0x360f6fb2c6eab47c"},{"name":"Pizza Loves Sauce - Lower East Side","cat":"food","lat":40.723033,"lng":-73.98969,"addr":"","note":"","ftid":"0x89c25968046f6be7:0xb53ef06d06cf1c3a"},{"name":"M\u0113d\u00fcz\u0101 Mediterrania New York","cat":"food","lat":40.739748,"lng":-74.005526,"addr":"","note":"","ftid":"0x89c259220ba10179:0xaa90d62ae42cb2a6"},{"name":"Radio City Music Hall","cat":"landmarks","lat":40.759976,"lng":-73.979977,"addr":"","note":"","ftid":"0x89c258f8d61b2f3d:0x92c4e681d9aada95"},{"name":"Housing Works Bookstore","cat":"books","lat":40.724604,"lng":-73.996575,"addr":"","note":"","ftid":"0x89c2598f0b63a449:0xd48bfa18a7914de3"},{"name":"The Rink at Brookfield Place with Gregory & Petukhov","cat":"parks","lat":40.713039,"lng":-74.015486,"addr":"","note":"","ftid":"0x89c25a1b00d6b631:0x85ad74a571b11238"},{"name":"Wollman Rink","cat":"parks","lat":40.767779,"lng":-73.974467,"addr":"","note":"","ftid":"0x89c258f17a6ce979:0x2fd88d463ffb21ab"},{"name":"McNally Jackson Books SoHo","cat":"books","lat":40.725423,"lng":-74.00069,"addr":"","note":"","ftid":"0x89c2598f40e7a1c1:0xd81da90a790251be"},{"name":"Macy's","cat":"shopping","lat":40.750482,"lng":-73.988294,"addr":"","note":"","ftid":"0x89c259aeadd618df:0xdb28329e297402af"},{"name":"The Metropolitan Museum of Art","cat":"museums","lat":40.779437,"lng":-73.963244,"addr":"","note":"","ftid":"0x89c25896f660c26f:0x3b2fa4f4b6c6a1fa"},{"name":"Argosy Book Store","cat":"books","lat":40.762479,"lng":-73.969201,"addr":"","note":"","ftid":"0x89c258e56f8974a1:0xb6ebf3b4192ba1b9"},{"name":"The Morgan Library & Museum","cat":"books","lat":40.749226,"lng":-73.981397,"addr":"","note":"","ftid":"0x89c2590738778edf:0x3ba82e23876af8d"},{"name":"Ambassador Theatre","cat":"shopping","lat":40.761292,"lng":-73.985083,"addr":"","note":"","ftid":"0x89c2585665784711:0xda73a0e1bb28857"},{"name":"East Village Books","cat":"books","lat":40.727389,"lng":-73.984532,"addr":"","note":"","ftid":"0x89c2599d6cd3bd75:0x236fe6d2d992dea4"},{"name":"Tiffany & Co. - The Landmark","cat":"shopping","lat":40.762693,"lng":-73.973914,"addr":"","note":"","ftid":"0x89c259a41af6258f:0x22b90f6a701de84f"},{"name":"Village Works","cat":"books","lat":40.728991,"lng":-73.989316,"addr":"","note":"","ftid":"0x89c25995ccb4f2a5:0x57e3ff13bb54e226"},{"name":"New York Aquarium","cat":"museums","lat":40.574302,"lng":-73.974853,"addr":"","note":"","ftid":"0x89c244360f1e1371:0x45f54e3a5017dbdc"},{"name":"Vessel","cat":"landmarks","lat":40.753807,"lng":-74.002154,"addr":"","note":"","ftid":"0x89c259b4160028ab:0x414b171aac155dc0"},{"name":"Google Store Chelsea","cat":"shopping","lat":40.741781,"lng":-74.004501,"addr":"","note":"","ftid":"0x89c2595e6a7d012b:0xfb2694742c19d933"},{"name":"Belvedere Castle","cat":"parks","lat":40.779438,"lng":-73.969062,"addr":"","note":"","ftid":"0x89c258efe1df7c15:0x88efe22fb72978b5"},{"name":"Albertine","cat":"books","lat":40.776719,"lng":-73.963719,"addr":"","note":"","ftid":"0x89c2589422f0c47b:0x6a51f4920a58956d"},{"name":"Roosevelt Island Tramway","cat":"transit","lat":40.761279,"lng":-73.964166,"addr":"","note":"","ftid":"0x89c2598c1aef007d:0x4b6720a44d132bf"},{"name":"Bismilla Indian Biryani House Halal Cart","cat":"food","lat":40.715497,"lng":-74.011405,"addr":"","note":"","ftid":"0x89c25b0002e9af5f:0x2890639b450a8da2"},{"name":"Mercer Street Books & Records","cat":"books","lat":40.726657,"lng":-73.996709,"addr":"","note":"","ftid":"0x89c2598fc59f2ef7:0x8e0f9d665be3fe20"},{"name":"American Museum of Natural History","cat":"museums","lat":40.781324,"lng":-73.973988,"addr":"","note":"","ftid":"0x89c258f4b00f7a09:0xa27d8172624c5db1"},{"name":"Roebling Rink at Brooklyn Bridge Park","cat":"parks","lat":40.703872,"lng":-73.994022,"addr":"","note":"","ftid":"0x89c25b86aa39a889:0x979e4fb114c45c4c"},{"name":"Three Lives & Company","cat":"landmarks","lat":40.734387,"lng":-74.00154,"addr":"","note":"","ftid":"0x89c259943d2226e1:0xc68449b7fff5f133"},{"name":"Stavros Niarchos Foundation Library (SNFL)","cat":"books","lat":40.751897,"lng":-73.981837,"addr":"","note":"","ftid":"0x89c259561da80ebb:0xb18afd53f5a18ccd"},{"name":"David's Brisket House","cat":"food","lat":40.679091,"lng":-73.949489,"addr":"","note":"","ftid":"0x89c25b9ae70910b9:0x4c5ad53616de6ba8"},{"name":"Riverbank State Park Roller skating","cat":"parks","lat":40.826415,"lng":-73.955775,"addr":"","note":"","ftid":"0x89c2f663b4e98503:0x86bf6c1436082b5e"},{"name":"Grand Central","cat":"landmarks","lat":40.753358,"lng":-73.976804,"addr":"","note":"","ftid":"0x89c25a21fb011c85:0x37513b7f1821408b"},{"name":"Broad Nosh Bagels","cat":"coffee","lat":40.758872,"lng":-73.992564,"addr":"","note":"","ftid":"0x89c259005c69ff77:0xd67a37390a961995"},{"name":"Rio Bonito Grill","cat":"food","lat":40.755863,"lng":-73.92788,"addr":"","note":"","ftid":"0x89c25fac8ce087d3:0x1354c08c9fbb1426"},{"name":"Modoo Chicken and Noodle Bar","cat":"food","lat":40.761159,"lng":-73.765085,"addr":"","note":"","ftid":"0x89c261e22b08286f:0x82dc0774f3fcb780"},{"name":"Fluffies Hot Chicken - Midtown","cat":"food","lat":40.747044,"lng":-73.983019,"addr":"","note":"","ftid":"0x89c259b888636003:0xc031a040ae727d5c"},{"name":"Indian King Biryani House","cat":"food","lat":40.709176,"lng":-74.010363,"addr":"","note":"","ftid":"0x89c25a176f7f704f:0x570909545412d88f"},{"name":"Castle Clinton National Monument","cat":"parks","lat":40.70348,"lng":-74.016631,"addr":"Battery Park - Liberty Island, New York, NY 10004","note":"","ftid":"0x89c25a125d8ed33f:0x5e6e972422c6ef71"},{"name":"Liberty State Park","cat":"parks","lat":40.705753,"lng":-74.049148,"addr":"","note":"","ftid":"0x89c250934b02cba3:0xbd6035c2e0daafcc"},{"name":"Regal Times Square","cat":"shopping","lat":40.757268,"lng":-73.988983,"addr":"","note":"","ftid":"0x89c258535ee3097b:0x1260f3690b4dd1b3"},{"name":"Regal Union Square","cat":"shopping","lat":40.73414,"lng":-73.99075,"addr":"","note":"","ftid":"0x89c25998e72512b3:0x4400582832dbdd63"},{"name":"Union Square Holiday Market","cat":"shopping","lat":40.735383,"lng":-73.991224,"addr":"","note":"","ftid":"0x89c25998f512b907:0x52d85d1f7ab650c0"},{"name":"Grand Central Terminal Vanderbilt Hall","cat":"transit","lat":40.752387,"lng":-73.977492,"addr":"","note":"","ftid":"0x89c2590061c61d3f:0x50c6e59c37865a26"},{"name":"Herald Square","cat":"landmarks","lat":40.750247,"lng":-73.98771,"addr":"New York, NY","note":"","ftid":"0x89c259a95cdabea9:0x6b6f8df7d35b177a"},{"name":"Louis Vuitton Trunk","cat":"landmarks","lat":40.763095,"lng":-73.973655,"addr":"","note":"","ftid":"0x89c259004ca1f5a1:0x5808bcae4dfc8afd"},{"name":"Giant Red Ornaments (Christmas)","cat":"landmarks","lat":40.759737,"lng":-73.980979,"addr":"","note":"","ftid":"0x89c259cb533cb019:0x8e592b53254a9d20"},{"name":"St. Patrick's Cathedral","cat":"landmarks","lat":40.758612,"lng":-73.976195,"addr":"St. Patrick's Cathedral, 5th Ave, New York, NY 10022","note":"","ftid":"0x89c258fc102f6e51:0x88603435e036aa5b"},{"name":"Adel's Famous Halal Food","cat":"food","lat":40.759195,"lng":-73.981152,"addr":"Adel's Famous Halal Food, 1221 6th Ave, New York, NY 10020","note":"","ftid":"0x89c258ff31b51735:0x8e1154cea25d10bf"},{"name":"Nishaan","cat":"food","lat":40.728509,"lng":-73.984275,"addr":"Nishaan, 160 1st Ave, New York, NY 10009","note":"","ftid":"0x89c25900102f0b0b:0x949ef998e42cc867"},{"name":"THE OCKY WAY","cat":"food","lat":40.674657,"lng":-74.001718,"addr":"THE OCKY WAY, 603 Clinton St, Brooklyn, NY 11231","note":"","ftid":"0x89c25b586b454b81:0x444ab485898f8307"},{"name":"The Original Caribbean King","cat":"food","lat":40.703936,"lng":-74.008981,"addr":"The Original Caribbean King, Old Slip Street &, Water St, New York, NY 10041","note":"","ftid":"0x89c25bb5ac1e78a9:0x3853700de57486f6"},{"name":"NYSE Holiday Display","cat":"landmarks","lat":40.706654,"lng":-74.011144,"addr":"NYSE Holiday Display, 19-1 Broad St, New York, NY 10005","note":"","ftid":"0x89c25b3a8de51b3f:0xee5744108b2be6d0"},{"name":"Lotte New York Palace","cat":"landmarks","lat":40.757965,"lng":-73.974886,"addr":"Lotte New York Palace, 455 Madison Ave, New York, NY 10022","note":"","ftid":"0x89c25a74e318a9bb:0xfbfb87640a33679e"},{"name":"Genesis House","cat":"museums","lat":40.741486,"lng":-74.008156,"addr":"Genesis House, 40A 10th Ave, New York, NY 10014","note":"","ftid":"0x89c259c390fd573f:0x21fc704b83214e60"},{"name":"Pier 57 Rooftop Park","cat":"parks","lat":40.743653,"lng":-74.01068,"addr":"Pier 57 Rooftop Park, 57 Hudson River Greenway, New York, NY 10011","note":"","ftid":"0x89c25954872ab863:0x75593345272b577f"},{"name":"Fort Tryon Park","cat":"parks","lat":40.862561,"lng":-73.931299,"addr":"Fort Tryon Park, Riverside, Dr To Broadway, New York, NY 10040","note":"","ftid":"0x89c2f401707c9d4d:0x40cca6ce47d577d4"},{"name":"Dyker Heights Christmas Lights","cat":"landmarks","lat":40.620133,"lng":-74.015346,"addr":"Dyker Heights Christmas Lights, 1072 80th St 1st. Floor, Brooklyn, NY 11228","note":"","ftid":"0x89c245aeb803f76b:0x5515cec5caab57f9"},{"name":"Hudson Yards","cat":"shopping","lat":40.753393,"lng":-74.000898,"addr":"Hudson Yards, 20 Hudson Yards, New York, NY 10001","note":"","ftid":"0x89c259b6a970b29d:0x90ed53a6a731957e"},{"name":"Little Island","cat":"parks","lat":40.742002,"lng":-74.010299,"addr":"Little Island, Little Island, Pier 55 at Hudson River Park, Hudson River Greenway, New York, NY 10014","note":"","ftid":"0x89c259319989e02f:0xbc9fdbef8d2af7b0"},{"name":"Columbus Circle","cat":"landmarks","lat":40.76808,"lng":-73.981896,"addr":"Columbus Circle, 848 Columbus Cir, New York, NY 10019","note":"","ftid":"0x89c258f63a2b3a0f:0xcc6301f5e3cd955b"},{"name":"Empire State Building","cat":"landmarks","lat":40.748441,"lng":-73.985664,"addr":"Empire State Building, 20 W 34th St., New York, NY 10001","note":"","ftid":"0x89c259a9b3117469:0xd134e199a405a163"},{"name":"Central Park","cat":"parks","lat":40.782555,"lng":-73.965583,"addr":"Central Park, New York, NY","note":"","ftid":"0x89c2589a018531e3:0xb9df1f7387a94119"},{"name":"Staten Island Ferry Whitehall Terminal Greenmarket","cat":"transit","lat":40.70097,"lng":-74.013047,"addr":"Staten Island Ferry Whitehall Terminal Greenmarket, 4 South St, New York, NY 10004","note":"","ftid":"0x89c24fd40ac08c4b:0x5c835929dbd7e5ca"},{"name":"New York Public Library - Stephen A. Schwarzman Building","cat":"books","lat":40.753182,"lng":-73.982253,"addr":"New York Public Library - Stephen A. Schwarzman Building, 476 5th Ave, New York, NY 10018","note":"","ftid":"0x89c2590099a8a8a9:0x3b51df6e509a734c"},{"name":"Times Square","cat":"landmarks","lat":40.757975,"lng":-73.985543,"addr":"Times Square, Manhattan, NY 10036","note":"","ftid":"0x89c25855c6480299:0x55194ec5a1ae072e"},{"name":"Hudson River Park","cat":"parks","lat":40.728819,"lng":-74.012205,"addr":"Hudson River Park, 353 West St, New York, NY 10014","note":"","ftid":"0x89c259c7afaaaaab:0xab292397000fa636"},{"name":"Brooklyn Bridge","cat":"parks","lat":40.706086,"lng":-73.996864,"addr":"Brooklyn Bridge, New York, NY 10038","note":"","ftid":"0x89c25a2343ce7b2b:0x2526ddba7abd465c"},{"name":"9/11 Memorial & Museum","cat":"museums","lat":40.711578,"lng":-74.013336,"addr":"9/11 Memorial & Museum, 180 Greenwich St, New York, NY 10007","note":"","ftid":"0x89c25a1a3be8cb45:0xf430ccc5401d1eed"},{"name":"Oculus World Trade Center","cat":"landmarks","lat":40.711804,"lng":-74.01185,"addr":"Oculus World Trade Center, 185 Greenwich St, New York, NY 10007","note":"","ftid":"0x89c25b3ec115fee1:0x3379bef08da10ec1"},{"name":"Islamic Cultural Center of New York (ICCNY)","cat":"transit","lat":40.785534,"lng":-73.948514,"addr":"Islamic Cultural Center of New York (ICCNY), 1711 3rd Ave, New York, NY 10029","note":"","ftid":"0x89c2594d692b43e3:0x83e2bae2ece390e0"},{"name":"Bryant Park Winter Village","cat":"parks","lat":40.753502,"lng":-73.983585,"addr":"Bryant Park Winter Village, 42nd Street and, 6th Ave, New York, NY 10018","note":"","ftid":"0x89c2593001ca0a05:0xeef20ce2559af8e4"},{"name":"Rockefeller Center","cat":"landmarks","lat":40.75874,"lng":-73.978674,"addr":"Rockefeller Center, 45 Rockefeller Plaza, New York, NY 10111","note":"","ftid":"0x89c258fecf664df5:0x33d224a0d5dacca2"},{"name":"Caff\u00e8 Panna","cat":"coffee","lat":40.72428,"lng":-73.954892,"addr":"Caff\u00e8 Panna, 16 Norman Ave, Brooklyn, NY 11222","note":"","ftid":"0x89c25900513a4e47:0xe11f08cae5ba0147"},{"name":"Caff\u00e8 Panna","cat":"coffee","lat":40.737009,"lng":-73.986745,"addr":"Caff\u00e8 Panna, 77 Irving Pl, New York, NY 10003","note":"","ftid":"0x89c259c3202e4ca5:0xcda02870d8b15706"}];
+
+const ITINERARY = [
+  {
+    day: "Sun 12/20",
+    date: "2026-12-20",
+    slots: [
+      { id:"sun-dc", start:"10:00", end:"22:00", leave:"Whenever", timeLabel:"All Day", title:"Washington DC & Hotel", drive:"Check-in whenever", wiki:"Washington Monument", icon:"🏛️",
+        note:"White House, Washington Monument, memorials, US Capitol Building, Tysons Corner, then head to Home2 Suites by Hilton Silver Spring whenever.",
+        places:[
+          {name:"Home2 Suites Silver Spring", url:"https://maps.app.goo.gl/TKnJRaCehR8kUoJa8", lat:39.019715, lng:-76.977490}
+        ]
+      }
+    ]
+  },
+  {
+    day: "Mon 12/21",
+    date: "2026-12-21",
+    slots: [
+      { id:"mon-bk", start:"06:00", end:"09:00", leave:"06:00 AM", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
+        note:"Breakfast at Home2 Suites Silver Spring before checkout.",
+        places:[{name:"Home2 Suites Silver Spring", url:"https://maps.app.goo.gl/TKnJRaCehR8kUoJa8", lat:39.019715, lng:-76.977490}]
+      },
+      { id:"mon-drive", start:"10:00", end:"14:30", leave:"10:00 AM", timeLabel:"10:00 AM – 2:30 PM", title:"Check Out & Drive to NYC", drive:"🚗 ~4.5 hr drive", wiki:"Lower Manhattan", icon:"🚗",
+        note:"Check out at 10:00 AM and drive from Silver Spring to Indian King Biryani House in Lower Manhattan.",
+        places:[{name:"Indian King Biryani House", url:"https://maps.app.goo.gl/9ecmLf6rHmq7MRxs7?g_st=ic", lat:40.709176, lng:-74.010363}]
+      },
+      { id:"mon-halal", start:"14:30", end:"15:20", leave:"02:30 PM", timeLabel:"2:30–3:20 PM", title:"Halal Cart & Parking", drive:"🚗 Find parking", wiki:"The Halal Guys", icon:"🥙",
+        note:"Arrive at halal cart at 2:30 PM, find parking, done by 3:20 PM.",
+        places:[{name:"Indian King Biryani House", url:"https://maps.app.goo.gl/9ecmLf6rHmq7MRxs7?g_st=ic", lat:40.709176, lng:-74.010363}]
+      },
+      { id:"mon-911", start:"15:28", end:"16:30", leave:"03:20 PM", timeLabel:"3:28–4:30 PM", title:"9/11 Memorial & Oculus", drive:"🚶 8 min walk", wiki:"National September 11 Memorial & Museum", icon:"🕊️",
+        note:"8 min walk from car/lunch to 9/11 Memorial and Oculus World Trade Center. Done by 4:30 PM.",
+        places:[
+          {name:"9/11 Memorial & Museum", url:"https://maps.app.goo.gl/83GanrtutPbhkwm79", lat:40.711578, lng:-74.013336},
+          {name:"Oculus World Trade Center", url:"https://maps.app.goo.gl/pnuwsWiPpCLhKMhz5", lat:40.711804, lng:-74.011850}
+        ]
+      },
+      { id:"mon-nyse", start:"16:38", end:"16:55", leave:"04:30 PM", timeLabel:"4:38–4:55 PM", title:"NYSE Holiday Display", drive:"🚶 8 min walk + 5 min back", wiki:"New York Stock Exchange", icon:"🎄",
+        note:"8 min walk to NYSE Holiday Display. Done by 4:50 PM, then ~5 min walk back to car.",
+        places:[{name:"NYSE Holiday Display", url:"https://maps.app.goo.gl/F5NW3X1dz7gXogtS6?g_st=ic", lat:40.706654, lng:-74.011144}]
+      },
+      { id:"mon-midtown", start:"17:50", end:"21:00", leave:"05:20 PM", timeLabel:"5:50–9:00 PM", title:"Midtown Holiday & Pizza", drive:"🚗 30 min drive", wiki:"Bryant Park", icon:"🍕",
+        note:"30 min drive to Empire State Building area, arrive by 5:50 PM. Explore Bryant Park Winter Village (shops close at 8 PM, everything else no time limit), Herald Square, Grand Central Terminal. Pizza at Mr P Pizzeria Halal Food for dinner, then drive to Newark hotel.",
+        places:[
+          {name:"Bryant Park Winter Village", url:"https://maps.app.goo.gl/yzN7eSgdbwEDvtkF7", lat:40.753502, lng:-73.983585},
+          {name:"Herald Square", url:"https://maps.app.goo.gl/DnBKJ1zni9pt49sp9", lat:40.750247, lng:-73.987710},
+          {name:"Grand Central Terminal", url:"https://maps.app.goo.gl/2gVYXEurhMY7F1St9", lat:40.752387, lng:-73.977493},
+          {name:"Mr P Pizzeria Halal Food", url:"https://maps.app.goo.gl/jnyi9dce6aPEWKbL8", lat:40.752575, lng:-73.985400},
+          {name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}
+        ]
+      }
+    ]
+  },
+  {
+    day: "Tue 12/22",
+    date: "2026-12-22",
+    slots: [
+      { id:"tue-bk", start:"06:00", end:"08:50", leave:"06:00 AM", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
+        note:"Breakfast at Home2 Suites by Hilton Newark Airport.",
+        places:[{name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}]
+      },
+      { id:"tue-statue", start:"09:45", end:"13:35", leave:"08:50 AM", timeLabel:"8:50 AM – 1:35 PM", title:"Statue of Liberty & Ellis Island", drive:"🚗 35–45 min drive", wiki:"Statue of Liberty", icon:"🗽",
+        note:"Leave hotel 8:50–9:10 AM → park at Liberty State Park Lot #8 ($7) at 9:45 AM → 9:50 AM security (book 10:15 AM tickets) → 10:40 AM ferry departs → 11:40 AM leave Ellis Island → 12:00 PM arrive Liberty Island → 1:20 PM leave → ~1:35 PM back at Liberty State Park.",
+        places:[
+          {name:"Liberty State Park Lot #8", url:"https://maps.app.goo.gl/K8BAq6W7TdWVNsyy8", lat:40.707669, lng:-74.040188},
+          {name:"Statue City Cruises Tickets", url:"https://statuecitycruises.com/tickets", lat:40.689249, lng:-74.044500}
+        ]
+      },
+      { id:"tue-carib", start:"15:00", end:"15:30", leave:"01:50 PM", timeLabel:"1:50–3:30 PM", title:"Caribbean King Lunch", drive:"🚗 Drive at 1:50 PM", wiki:"Caribbean cuisine", icon:"🍗",
+        note:"Drive to The Original Caribbean King at 1:50 PM. Park and order food by 3:00 PM.",
+        places:[{name:"The Original Caribbean King", url:"https://maps.app.goo.gl/Yhy29YLTji3hwFKJ9", lat:40.703936, lng:-74.008981}]
+      },
+      { id:"tue-bkbridge", start:"15:45", end:"17:45", leave:"03:30 PM", timeLabel:"3:30–5:45 PM", title:"Brooklyn Bridge & City Hall", drive:"🚗 5 min drive", wiki:"Brooklyn Bridge", icon:"🌉",
+        note:"3:30–3:45 PM 5 min drive to Brooklyn Bridge → 4:00–5:00 PM Brooklyn Bridge walk → 5:00–5:45 PM explore City Hall & Old City Hall Station.",
+        places:[{name:"Brooklyn Bridge", url:"https://www.google.com/maps/search/?api=1&query=40.706086,-73.996864", lat:40.706086, lng:-73.996864}]
+      },
+      { id:"tue-times", start:"18:00", end:"22:30", leave:"06:00 PM", timeLabel:"6:00 PM onwards", title:"Times Square, 5th Ave & Stash Burger", drive:"🚗 Drive at 6:00 PM", wiki:"Rockefeller Center", icon:"✨",
+        note:"Drive to Times Square at 6:00 PM (or earlier). Explore Times Square, Giant Red Ornaments, Rockefeller Tree, St. Patrick's Cathedral, 5th Ave (Saks lights), Broadway, Louis Vuitton Trunk. Drive to Stash Burger then back to hotel.",
+        places:[
+          {name:"Giant Red Ornaments", url:"https://maps.app.goo.gl/Hy9uf2ffaEDbX2q97", lat:40.759737, lng:-73.980979},
+          {name:"Rockefeller Center", url:"https://maps.app.goo.gl/kGzwuKZe3HYjBQ21A", lat:40.758740, lng:-73.978674},
+          {name:"St. Patrick's Cathedral", url:"https://maps.app.goo.gl/K2pcf3JMmboAf8eLA", lat:40.758612, lng:-73.976195},
+          {name:"Saks Fifth Avenue", url:"https://maps.app.goo.gl/LbjLeyzTd2cjVhFaA", lat:40.758138, lng:-73.977256},
+          {name:"Louis Vuitton Trunk", url:"https://maps.app.goo.gl/nrs18Z4SuXr691YU6", lat:40.763095, lng:-73.973655},
+          {name:"Stash Burger", url:"https://maps.app.goo.gl/28hV9EktawZbwZBr9", lat:40.729980, lng:-74.000230}
+        ]
+      }
+    ]
+  },
+  {
+    day: "Wed 12/23",
+    date: "2026-12-23",
+    slots: [
+      { id:"wed-bk", start:"06:00", end:"09:00", leave:"06:00 AM", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
+        note:"Breakfast at hotel before heading to Chelsea / Pier 57.",
+        places:[{name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}]
+      },
+      { id:"wed-pier", start:"10:20", end:"11:00", leave:"09:30 AM", timeLabel:"9:30–11:00 AM", title:"Pier 57, Little Island & Google Store", drive:"🚗 50 min drive", wiki:"Little Island at Pier 55", icon:"🏝️",
+        note:"Leave hotel at 9:30 AM (50 min drive to Pier 57, park nearby). Explore Pier 57 Rooftop Park, Little Island, and Google Store Chelsea until 11:00 AM.",
+        places:[
+          {name:"Pier 57 Rooftop Park", url:"https://maps.app.goo.gl/5Fc8BLz2X4R7sh5D6", lat:40.743653, lng:-74.010680},
+          {name:"Little Island", url:"https://maps.app.goo.gl/KFL8B6PXaCTHXmBt8", lat:40.742002, lng:-74.010299},
+          {name:"Google Store Chelsea", url:"https://maps.app.goo.gl/a14kbQgiiSTKWmXx7", lat:40.741781, lng:-74.004501}
+        ]
+      },
+      { id:"wed-gen", start:"11:00", end:"11:30", leave:"10:55 AM", timeLabel:"11:00–11:30 AM", title:"Genesis House Exhibit", drive:"🚶 Short walk", wiki:"Meatpacking District, Manhattan", icon:"🎨",
+        note:"Genesis House exhibit at 11:00 AM, done by 11:30 AM.",
+        places:[{name:"Genesis House", url:"https://maps.app.goo.gl/KKvJcpwWQWYCkPvP9", lat:40.741486, lng:-74.008156}]
+      },
+      { id:"wed-noodle", start:"11:40", end:"12:45", leave:"11:30 AM", timeLabel:"11:40 AM – 12:45 PM", title:"Beef Up Noodle 2", drive:"🚶 10 min walk", wiki:"Chelsea, Manhattan", icon:"🍜",
+        note:"10 min walk to Beef Up Noodle 2. Done by 12:45 PM.",
+        places:[{name:"Beef Up Noodle 2", url:"https://maps.app.goo.gl/pNznLRD8dRXLYuYj9", lat:40.740204, lng:-74.001872}]
+      },
+      { id:"wed-hy", start:"13:25", end:"15:00", leave:"01:00 PM", timeLabel:"1:00–3:00 PM", title:"Hudson Yards, Vessel & High Line", drive:"🚇 Subway or 🚗 10 min drive", wiki:"Vessel (structure)", icon:"🏢",
+        note:"~1:00 PM subway or 10 min drive to Hudson Yards. 1:25–3:00 PM: Vessel, High Line Walkway, Hudson Yards Mall (H&M, Coach, Zara, Uniqlo, Cartier, Dior, Levi's, Kate Spade, Muji), maybe Virgil Abloh exhibit at The Shed.",
+        places:[
+          {name:"Subway Route (Citymapper)", url:"https://citymapper.com/trip/Tzjgt38d82q", lat:40.753393, lng:-74.000898},
+          {name:"Vessel", url:"https://maps.app.goo.gl/jXFpjGb5b5iwarN66", lat:40.753807, lng:-74.002154},
+          {name:"High Line Walkway", url:"https://maps.app.goo.gl/SVBSJYxiWdW9F3E98", lat:40.754816, lng:-74.008683},
+          {name:"Hudson Yards Mall", url:"https://maps.app.goo.gl/sgiPNcGzBCC7WFec6", lat:40.753393, lng:-74.000898},
+          {name:"Virgil Exhibit (The Shed)", url:"https://www.theshed.org/program/602-virgil-abloh-the-codes", lat:40.753453, lng:-74.002813}
+        ]
+      }
+    ]
+  },
+  {
+    day: "Wed–Sat Flex",
+    date: "2026-12-24",
+    slots: [
+      { id:"flex-all", start:"00:00", end:"23:59", leave:"Flexible", timeLabel:"Rest of Wed–Sat", title:"Do Whatever / Flex Spots", drive:"Flexible", wiki:"Central Park", icon:"🗽",
+        note:"Central Park · Freeman Alley · Little Italy · Nishaan (12pm–12am) · SoHo · Caffè Panna (1:30–9:30pm) · Jackson Heights (Thu) · Morgan Library (10:30am–5pm) · Yummy Cheese Pasta (12–11pm) · Drama Book Shop (10am–7pm) · NY Public Library (10am–6pm).",
+        places:[
+          {name:"Nishaan (12pm–12am)", url:"https://maps.app.goo.gl/7ivutibovp1soPsF8", lat:40.728509, lng:-73.984275},
+          {name:"Caffè Panna (1:30–9:30pm)", url:"https://maps.app.goo.gl/tDaf8jeHVqNi4rqu5", lat:40.737009, lng:-73.986746},
+          {name:"Morgan Library (10:30am–5pm)", url:"https://maps.app.goo.gl/XaLy1owWs6o1p3LC9", lat:40.749226, lng:-73.981397},
+          {name:"Yummy Cheese Pasta (12–11pm)", url:"https://maps.app.goo.gl/41LirbawkKGaJmdx9", lat:40.762192, lng:-73.990236},
+          {name:"Drama Book Shop (10am–7pm)", url:"https://maps.app.goo.gl/Q89J18jWqytT5NyLA", lat:40.754961, lng:-73.990802},
+          {name:"NY Public Library (10am–6pm)", url:"https://maps.app.goo.gl/cpHzwPh9jRRorsne7", lat:40.753182, lng:-73.982253}
+        ]
+      }
+    ]
+  }
+];
+
+let spots = [];
+try {
+  const saved = localStorage.getItem("nyc_spots_v1");
+  spots = saved ? JSON.parse(saved) : DEFAULT_SPOTS;
+} catch { spots = DEFAULT_SPOTS; }
+
+const imgCache = JSON.parse(localStorage.getItem("nyc_img_v1") || "{}");
+async function loadThumb(query, el, fallbackIcon) {
+  if (!query) return;
+  if (imgCache[query] !== undefined) {
+    if (imgCache[query]) el.innerHTML = `<img src="${imgCache[query]}" alt="" loading="lazy">`;
+    return;
+  }
+  try {
+    const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`);
+    if (r.ok) {
+      const d = await r.json();
+      if (d.thumbnail && d.thumbnail.source) {
+        imgCache[query] = d.thumbnail.source;
+        localStorage.setItem("nyc_img_v1", JSON.stringify(imgCache));
+        el.innerHTML = `<img src="${d.thumbnail.source}" alt="" loading="lazy">`;
+        return;
+      }
+    }
+    const s = await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query + " New York")}&format=json&origin=*&srlimit=1`);
+    if (s.ok) {
+      const sd = await s.json();
+      const title = sd?.query?.search?.[0]?.title;
+      if (title) {
+        const r2 = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+        if (r2.ok) {
+          const d2 = await r2.json();
+          if (d2.thumbnail && d2.thumbnail.source) {
+            imgCache[query] = d2.thumbnail.source;
+            localStorage.setItem("nyc_img_v1", JSON.stringify(imgCache));
+            el.innerHTML = `<img src="${d2.thumbnail.source}" alt="" loading="lazy">`;
+            return;
+          }
+        }
+      }
+    }
+    imgCache[query] = "";
+    localStorage.setItem("nyc_img_v1", JSON.stringify(imgCache));
+  } catch {}
+  el.textContent = fallbackIcon || "📍";
+}
+
+function dirUrl(lat, lng) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+}
+function mapUrl(s) {
+  if (s.ftid) return `https://www.google.com/maps/place/?q=${encodeURIComponent(s.name)}&ftid=${s.ftid}`;
+  return `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
+}
+
+let mapInit = false, leafletMap, markerLayer;
+document.querySelectorAll(".tab").forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll(".tab,.view").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    document.getElementById("tab-" + t.dataset.tab).classList.add("active");
+    if (t.dataset.tab === "map") {
+      if (!mapInit) initMap();
+      setTimeout(() => leafletMap.invalidateSize(), 60);
+    }
+  };
+});
+
+function parseDt(dateStr, hm) {
+  const [y,m,d] = dateStr.split("-").map(Number);
+  const [H,M] = hm.split(":").map(Number);
+  return new Date(y, m - 1, d, H, M, 0);
+}
+function parseLeaveDt(dateStr, leaveStr, startStr) {
+  if (!leaveStr || leaveStr === "Whenever" || leaveStr === "Flexible") return parseDt(dateStr, startStr);
+  const m = leaveStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
+  if (!m) return parseDt(dateStr, startStr);
+  let h = +m[1], min = +m[2], ap = m[3].toUpperCase();
+  if (ap === "PM" && h < 12) h += 12;
+  if (ap === "AM" && h === 12) h = 0;
+  const [y,mo,d] = dateStr.split("-").map(Number);
+  return new Date(y, mo - 1, d, h, min, 0);
+}
+
+function renderItinerary() {
+  const now = new Date();
+  const root = document.getElementById("itineraryList");
+  let activeId = null, nextUpcomingId = null;
+
+  ITINERARY.forEach(day => {
+    if (day.date === "2026-12-24") return;
+    day.slots.forEach(s => {
+      const st = parseDt(day.date, s.start), en = parseDt(day.date, s.end);
+      if (now >= st && now <= en && !activeId) activeId = s.id;
+      if (now < st && !nextUpcomingId) nextUpcomingId = s.id;
+    });
+  });
+  const defaultOpenId = activeId || nextUpcomingId || ITINERARY[0].slots[0].id;
+
+  root.innerHTML = ITINERARY.map(day => `
+    <div class="day-sec">
+      <div class="day-hdr"><span>${day.day}</span><span>${day.slots.length} ${day.slots.length === 1 ? "block" : "blocks"}</span></div>
+      ${day.slots.map(s => {
+        const isOpen = s.id === defaultOpenId;
+        const isNow = s.id === activeId;
+        return `
+          <div class="slot ${isOpen ? "open" : ""} ${isNow ? "now" : ""}" data-slot="${s.id}" data-wiki="${s.wiki || ""}" data-icon="${s.icon || "📍"}">
+            <button class="slot-btn" onclick="toggleSlot('${s.id}')">
+              <span class="slot-time">${s.timeLabel}</span>
+              <div class="slot-head">
+                <div class="slot-name">${s.title}</div>
+                <div class="slot-sub"><span>${s.drive}</span><span>Leave: ${s.leave}</span></div>
+              </div>
+              <span class="chev">▼</span>
+            </button>
+            <div class="slot-body">
+              <div class="slot-grid">
+                <div class="slot-img" id="simg-${s.id}">${s.icon || "📍"}</div>
+                <div class="slot-info">
+                  <div class="badges">
+                    <span class="badge">${s.drive}</span>
+                    <span class="badge">Leave: ${s.leave}</span>
+                  </div>
+                  <p class="slot-note">${s.note}</p>
+                  <div class="links">
+                    ${s.places.map(p => `
+                      <a class="btn-sm" href="${p.url}" target="_blank" rel="noopener">📍 ${p.name}</a>
+                      <a class="btn-sm btn-primary" href="${dirUrl(p.lat, p.lng)}" target="_blank" rel="noopener">🧭 Directions</a>
+                    `).join("")}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }).join("")}
+    </div>
+  `).join("");
+
+  document.querySelectorAll(".slot.open").forEach(el => {
+    loadThumb(el.dataset.wiki, document.getElementById("simg-" + el.dataset.slot), el.dataset.icon);
+  });
+}
+
+window.toggleSlot = id => {
+  const el = document.querySelector(`.slot[data-slot="${id}"]`);
+  el.classList.toggle("open");
+  if (el.classList.contains("open")) {
+    loadThumb(el.dataset.wiki, document.getElementById("simg-" + id), el.dataset.icon);
+  }
+};
+
+function updateCountdown() {
+  const now = new Date();
+  document.getElementById("clockTxt").textContent = now.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) + " · Dec 20–23";
+  let target = null, current = null;
+  for (const day of ITINERARY) {
+    if (day.date === "2026-12-24") continue;
+    for (const s of day.slots) {
+      const lv = parseLeaveDt(day.date, s.leave, s.start);
+      const st = parseDt(day.date, s.start);
+      const en = parseDt(day.date, s.end);
+      if (now >= st && now <= en) current = s;
+      if (lv > now && !target) target = { day: day.day, slot: s, dt: lv };
+    }
+  }
+  const lbl = document.getElementById("nextLabel");
+  const ttl = document.getElementById("nextTitle");
+  const meta = document.getElementById("nextMeta");
+  const cd = document.getElementById("cdNum");
+  const sub = document.getElementById("cdSub");
+
+  if (!target) {
+    lbl.textContent = "Trip Status";
+    ttl.textContent = "Wed–Sat Flex Time";
+    meta.textContent = "All scheduled events complete — explore your saved spots!";
+    cd.textContent = "Done";
+    sub.textContent = "";
+    return;
+  }
+  const diff = Math.max(0, Math.floor((target.dt - now) / 1000));
+  const h = Math.floor(diff / 3600), m = Math.floor((diff % 3600) / 60), s = diff % 60;
+  const pad = n => String(n).padStart(2, "0");
+  lbl.textContent = current ? `Now: ${current.title} · Next` : "Next Event";
+  ttl.textContent = target.slot.title;
+  meta.textContent = `${target.day} · Leave by ${target.slot.leave} (${target.slot.drive})`;
+  cd.textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+  sub.textContent = "until leave";
+}
+
+let activeCats = new Set(["landmarks", "food"]);
+
+function renderFilters() {
+  const counts = {};
+  spots.forEach(s => counts[s.cat] = (counts[s.cat] || 0) + 1);
+  const allOn = activeCats.size === Object.keys(CATS).length;
+  const bar = document.getElementById("mapFilters");
+  bar.innerHTML = `<button class="chip ${allOn ? "on" : ""}" data-cat="ALL">All (${spots.length})</button>` +
+    Object.entries(CATS).map(([k, v]) => `
+      <button class="chip ${!allOn && activeCats.has(k) ? "on" : ""}" data-cat="${k}">
+        <span class="dot" style="background:${v.color}"></span>${v.label} (${counts[k] || 0})
+      </button>
+    `).join("");
+
+  bar.querySelectorAll(".chip").forEach(btn => {
+    btn.onclick = () => {
+      const c = btn.dataset.cat;
+      if (c === "ALL") {
+        activeCats = activeCats.size === Object.keys(CATS).length ? new Set(["landmarks"]) : new Set(Object.keys(CATS));
+      } else {
+        if (activeCats.size === Object.keys(CATS).length) activeCats = new Set([c]);
+        else if (activeCats.has(c)) { if (activeCats.size > 1) activeCats.delete(c); }
+        else activeCats.add(c);
+      }
+      renderFilters();
+      drawMarkers();
+    };
+  });
+}
+
+function initMap() {
+  mapInit = true;
+  leafletMap = L.map("map").setView([40.742, -73.988], 12);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 19
+  }).addTo(leafletMap);
+  markerLayer = L.layerGroup().addTo(leafletMap);
+  renderFilters();
+  drawMarkers();
+}
+
+function drawMarkers() {
+  if (!markerLayer) return;
+  markerLayer.clearLayers();
+  spots.filter(s => activeCats.has(s.cat)).forEach(s => {
+    const c = CATS[s.cat] || CATS.landmarks;
+    const m = L.circleMarker([s.lat, s.lng], {
+      radius: 7, fillColor: c.color, color: "#fff", weight: 2, opacity: 1, fillOpacity: 0.92
+    });
+    m.bindPopup(`
+      <div class="pop-title">${s.name}</div>
+      <span class="pop-cat" style="background:${c.color}">${c.label}</span>
+      <div class="pop-addr">${s.addr || `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`}</div>
+      <div class="pop-actions">
+        <a class="btn-sm btn-primary" href="${dirUrl(s.lat, s.lng)}" target="_blank" rel="noopener">🧭 Directions</a>
+        <a class="btn-sm" href="${mapUrl(s)}" target="_blank" rel="noopener">Maps</a>
+      </div>
+    `);
+    m.addTo(markerLayer);
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 3000);
+}
+
+const LIST_RPC = "https://www.google.com/maps/preview/entitylist/getlist?authuser=0&hl=en&gl=us&pb=%211m4%211saYIv6IhC44qaB-zcr1E-nQ%212e1%213m1%211e1%212e2%213e2%214i500%216m3%211sMPcma9n6GNOrwbkPzeOQ4Ao%2115i204459%2128e2%2116b1";
+
+function autoCat(name) {
+  const n = name.toLowerCase();
+  if (/book|library|snfl|albertine|poets house|village works/.test(n)) return "books";
+  if (/masjid|islamic cultural|home2|parking lot|terminal|tramway/.test(n)) return "transit";
+  if (/museum|met |moma|cloisters|shed|genesis house|aquarium|9\/11/.test(n)) return "museums";
+  if (/rink|park|little island|elevated acre|castle|bridge/.test(n)) return "parks";
+  if (/bakery|coffee|cafe|caffè|chaiguy|donut|levain|bagel|breakfast/.test(n)) return "coffee";
+  if (/pasta|pizza|halal|biryani|burger|noodle|deli|grill|chicken|boka|nishaan|ocky|caribbean|mēdüzā|brisket|dera|garden market/.test(n)) return "food";
+  if (/store|bergdorf|saks|cartier|macy|tiffany|hudson yards|theatre|theater|regal|market/.test(n)) return "shopping";
+  return "landmarks";
+}
+
+function parseRpcText(raw) {
+  const clean = raw.startsWith(")]}'") ? raw.split("\n").slice(1).join("\n") : raw;
+  const data = JSON.parse(clean);
+  const items = data[0][8] || [];
+  return items.map(it => {
+    const loc = it[1] || [];
+    const coords = (loc[5] && loc[5].length >= 4) ? loc[5] : [0,0,40.75,-73.98];
+    return {
+      name: it[2],
+      cat: autoCat(it[2]),
+      lat: +coords[2].toFixed(6),
+      lng: +coords[3].toFixed(6),
+      addr: loc[2] || "",
+      note: it[3] || "",
+      ftid: ""
+    };
+  });
+}
+
+document.getElementById("syncBtn").onclick = async () => {
+  showToast("Syncing with Google Maps...");
+  const urls = [
+    LIST_RPC,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(LIST_RPC)}`
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u);
+      if (r.ok) {
+        const txt = await r.text();
+        const fresh = parseRpcText(txt);
+        if (fresh.length) {
+          spots = fresh;
+          localStorage.setItem("nyc_spots_v1", JSON.stringify(spots));
+          document.getElementById("spotTotal").textContent = spots.length;
+          renderFilters();
+          drawMarkers();
+          renderSpots();
+          showToast(`Synced! ${spots.length} spots up to date.`);
+          return;
+        }
+      }
+    } catch {}
+  }
+  document.getElementById("syncModal").style.display = "flex";
+};
+
+document.getElementById("syncCancel").onclick = () => document.getElementById("syncModal").style.display = "none";
+document.getElementById("syncApply").onclick = () => {
+  const val = document.getElementById("syncInput").value.trim();
+  if (!val) return;
+  try {
+    if (val.startsWith(")]}'") || val.startsWith("[")) {
+      const parsed = val.includes("entitylist") || val.startsWith(")]}'") ? parseRpcText(val) : JSON.parse(val);
+      if (Array.isArray(parsed) && parsed.length) spots = parsed;
+    } else {
+      const lines = val.split(/\n+/).map(x => x.trim()).filter(Boolean);
+      const existing = new Set(spots.map(s => s.name.toLowerCase()));
+      lines.forEach(name => {
+        if (!existing.has(name.toLowerCase())) {
+          spots.push({ name, cat: autoCat(name), lat: 40.758, lng: -73.985, addr: "New York, NY", note: "Added via sync", ftid: "" });
+        }
+      });
+    }
+    localStorage.setItem("nyc_spots_v1", JSON.stringify(spots));
+    document.getElementById("spotTotal").textContent = spots.length;
+    renderFilters(); drawMarkers(); renderSpots();
+    document.getElementById("syncModal").style.display = "none";
+    showToast(`Updated! ${spots.length} spots.`);
+  } catch {
+    showToast("Could not parse input");
+  }
+};
+
+function renderSpots(filter = "") {
+  const q = filter.trim().toLowerCase();
+  const root = document.getElementById("spotsAccordion");
+  document.getElementById("spotTotal").textContent = spots.length;
+
+  root.innerHTML = Object.entries(CATS).map(([k, v]) => {
+    const list = spots
+      .map((s, idx) => ({...s, idx}))
+      .filter(s => s.cat === k && (!q || s.name.toLowerCase().includes(q) || (s.addr && s.addr.toLowerCase().includes(q))));
+    if (!list.length) return "";
+    return `
+      <div class="cat-group ${q ? "open" : ""}" data-cat="${k}">
+        <button class="cat-hdr" onclick="this.parentElement.classList.toggle('open')">
+          <span class="cat-left"><span class="cat-dot" style="background:${v.color}"></span>${v.icon} ${v.label}</span>
+          <span class="cat-cnt">${list.length} ▾</span>
+        </button>
+        <div class="cat-list">
+          ${list.map(s => `
+            <div class="spot-item" data-idx="${s.idx}">
+              <button class="spot-row" onclick="toggleSpot(${s.idx}, '${s.name.replace(/'/g, "\\'")}', '${v.icon}')">
+                <span>${s.name}</span>
+                <span style="color:var(--muted);font-size:11px">▾</span>
+              </button>
+              <div class="spot-detail">
+                <div class="spot-detail-in">
+                  <div class="spot-thumb" id="sthumb-${s.idx}">${v.icon}</div>
+                  <div class="spot-meta">
+                    <p><strong>Location:</strong> ${s.addr || `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)} (NYC Area)`}</p>
+                    <p><strong>Info:</strong> ${s.note || `${v.label} spot from your New York Google Maps list.`}</p>
+                    <div class="links">
+                      <a class="btn-sm btn-primary" href="${dirUrl(s.lat, s.lng)}" target="_blank" rel="noopener">🧭 Directions</a>
+                      <a class="btn-sm" href="${mapUrl(s)}" target="_blank" rel="noopener">Open in Maps</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+window.toggleSpot = (idx, name, icon) => {
+  const el = document.querySelector(`.spot-item[data-idx="${idx}"]`);
+  el.classList.toggle("open");
+  if (el.classList.contains("open")) {
+    loadThumb(name, document.getElementById("sthumb-" + idx), icon);
+  }
+};
+
+document.getElementById("spotSearch").addEventListener("input", e => renderSpots(e.target.value));
+
+renderItinerary();
+renderSpots();
+updateCountdown();
+setInterval(updateCountdown, 1000);
+</script>
+</body>
+</html>
