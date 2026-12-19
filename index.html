@@ -35,6 +35,8 @@ button{font:inherit;cursor:pointer;border:none;background:none}
 
 .day-sec{margin-bottom:18px}
 .day-hdr{font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px 2px;display:flex;align-items:center;justify-content:space-between}
+.day-expand-btn{font-size:11px;font-weight:600;color:var(--accent);background:var(--accent-bg);padding:4px 9px;border-radius:6px;text-transform:none;letter-spacing:0}
+.day-expand-btn:hover{background:#dbeafe}
 .slot{background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:8px;overflow:hidden;transition:border-color .15s}
 .slot.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .slot-btn{width:100%;padding:12px 14px;display:flex;align-items:center;gap:10px;text-align:left}
@@ -73,8 +75,13 @@ button{font:inherit;cursor:pointer;border:none;background:none}
 .pop-addr{font-size:12px;color:#475569;margin-bottom:8px}
 .pop-actions{display:flex;gap:6px}
 
-.search-box{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:14px;background:#fff;margin-bottom:12px;outline:none}
+.spots-toolbar{display:flex;gap:8px;margin-bottom:12px;align-items:center}
+.search-box{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:14px;background:#fff;outline:none}
 .search-box:focus{border-color:var(--accent)}
+.near-btn{padding:10px 12px;border-radius:var(--r);font-size:13px;font-weight:600;border:1px solid var(--border);background:#fff;color:var(--text);white-space:nowrap;transition:.15s}
+.near-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dist-badge{font-size:11px;font-weight:600;color:var(--accent);background:var(--accent-bg);padding:2px 7px;border-radius:999px;margin-left:6px;white-space:nowrap}
+.near-list{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
 .cat-group{background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
 .cat-hdr{width:100%;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:14px}
 .cat-left{display:flex;align-items:center;gap:8px}
@@ -143,7 +150,10 @@ button{font:inherit;cursor:pointer;border:none;background:none}
 </section>
 
 <main id="tab-spots" class="wrap view">
-  <input type="search" class="search-box" id="spotSearch" placeholder="Search 127 NYC spots...">
+  <div class="spots-toolbar">
+    <input type="search" class="search-box" id="spotSearch" placeholder="Search 127 NYC spots...">
+    <button class="near-btn" id="nearBtn">📍 Nearest to me</button>
+  </div>
   <div id="spotsAccordion"></div>
 </main>
 
@@ -418,9 +428,12 @@ function renderItinerary() {
   });
   const defaultOpenId = activeId || nextUpcomingId || ITINERARY[0].slots[0].id;
 
-  root.innerHTML = ITINERARY.map(day => `
-    <div class="day-sec">
-      <div class="day-hdr"><span>${day.day}</span><span>${day.slots.length} ${day.slots.length === 1 ? "block" : "blocks"}</span></div>
+  root.innerHTML = ITINERARY.map((day, dIdx) => `
+    <div class="day-sec" data-day="${dIdx}">
+      <div class="day-hdr">
+        <span>${day.day}</span>
+        <button class="day-expand-btn" onclick="toggleDay(${dIdx}, this)">Expand All</button>
+      </div>
       ${day.slots.map(s => {
         const isOpen = s.id === defaultOpenId;
         const isNow = s.id === activeId;
@@ -438,10 +451,6 @@ function renderItinerary() {
               <div class="slot-grid">
                 <div class="slot-img" id="simg-${s.id}">${s.icon || "📍"}</div>
                 <div class="slot-info">
-                  <div class="badges">
-                    <span class="badge">${s.drive}</span>
-                    <span class="badge">Leave: ${s.leave}</span>
-                  </div>
                   <p class="slot-note">${s.note}</p>
                   <div class="links">
                     ${s.places.map(p => `
@@ -461,6 +470,17 @@ function renderItinerary() {
     loadThumb(el.dataset.wiki, document.getElementById("simg-" + el.dataset.slot), el.dataset.icon);
   });
 }
+
+window.toggleDay = (dIdx, btn) => {
+  const sec = document.querySelector(`.day-sec[data-day="${dIdx}"]`);
+  const slots = sec.querySelectorAll(".slot");
+  const allOpen = Array.from(slots).every(el => el.classList.contains("open"));
+  slots.forEach(el => {
+    el.classList.toggle("open", !allOpen);
+    if (!allOpen) loadThumb(el.dataset.wiki, document.getElementById("simg-" + el.dataset.slot), el.dataset.icon);
+  });
+  btn.textContent = allOpen ? "Expand All" : "Collapse All";
+};
 
 window.toggleSlot = id => {
   const el = document.querySelector(`.slot[data-slot="${id}"]`);
@@ -541,7 +561,7 @@ function renderFilters() {
 function initMap() {
   mapInit = true;
   leafletMap = L.map("map").setView([40.742, -73.988], 12);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?api_key=cb1_5std_1_094a35808cc2b08c39579789", {
     attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 19
   }).addTo(leafletMap);
   markerLayer = L.layerGroup().addTo(leafletMap);
@@ -665,15 +685,64 @@ document.getElementById("syncApply").onclick = () => {
   }
 };
 
-function renderSpots(filter = "") {
+let userPos = null, sortNearest = false;
+
+function distMi(lat1, lng1, lat2, lng2) {
+  const R = 3958.8, r = d => d * Math.PI / 180;
+  const dLat = r(lat2 - lat1), dLng = r(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function fmtDist(mi) {
+  return mi < 0.2 ? `${Math.round(mi * 5280)} ft` : `${mi.toFixed(1)} mi`;
+}
+
+function spotItemHtml(s, v) {
+  const dStr = s.dist !== undefined ? `<span class="dist-badge">${fmtDist(s.dist)}</span>` : "";
+  return `
+    <div class="spot-item" data-idx="${s.idx}">
+      <button class="spot-row" onclick="toggleSpot(${s.idx}, '${s.name.replace(/'/g, "\\'")}', '${v.icon}')">
+        <span style="display:flex;align-items:center;gap:6px;min-width:0"><span class="cat-dot" style="background:${v.color};flex-shrink:0"></span><span style="overflow:hidden;text-overflow:ellipsis">${s.name}</span></span>
+        <span style="display:flex;align-items:center;flex-shrink:0">${dStr}<span style="color:var(--muted);font-size:11px;margin-left:6px">▾</span></span>
+      </button>
+      <div class="spot-detail">
+        <div class="spot-detail-in">
+          <div class="spot-thumb" id="sthumb-${s.idx}">${v.icon}</div>
+          <div class="spot-meta">
+            <p><strong>Location:</strong> ${s.addr || `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)} (NYC Area)`}${s.dist !== undefined ? ` · ${fmtDist(s.dist)} away` : ""}</p>
+            <p><strong>Info:</strong> ${s.note || `${v.label} spot from your New York Google Maps list.`}</p>
+            <div class="links">
+              <a class="btn-sm btn-primary" href="${dirUrl(s.lat, s.lng)}" target="_blank" rel="noopener">🧭 Directions</a>
+              <a class="btn-sm" href="${mapUrl(s)}" target="_blank" rel="noopener">Open in Maps</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderSpots(filter = document.getElementById("spotSearch").value || "") {
   const q = filter.trim().toLowerCase();
   const root = document.getElementById("spotsAccordion");
   document.getElementById("spotTotal").textContent = spots.length;
 
+  const enriched = spots
+    .map((s, idx) => ({
+      ...s,
+      idx,
+      dist: userPos ? distMi(userPos.lat, userPos.lng, s.lat, s.lng) : undefined
+    }))
+    .filter(s => !q || s.name.toLowerCase().includes(q) || (s.addr && s.addr.toLowerCase().includes(q)));
+
+  if (sortNearest && userPos) {
+    enriched.sort((a, b) => a.dist - b.dist);
+    root.innerHTML = `<div class="near-list">${enriched.map(s => spotItemHtml(s, CATS[s.cat] || CATS.landmarks)).join("")}</div>`;
+    return;
+  }
+
   root.innerHTML = Object.entries(CATS).map(([k, v]) => {
-    const list = spots
-      .map((s, idx) => ({...s, idx}))
-      .filter(s => s.cat === k && (!q || s.name.toLowerCase().includes(q) || (s.addr && s.addr.toLowerCase().includes(q))));
+    const list = enriched.filter(s => s.cat === k);
     if (!list.length) return "";
     return `
       <div class="cat-group ${q ? "open" : ""}" data-cat="${k}">
@@ -682,31 +751,41 @@ function renderSpots(filter = "") {
           <span class="cat-cnt">${list.length} ▾</span>
         </button>
         <div class="cat-list">
-          ${list.map(s => `
-            <div class="spot-item" data-idx="${s.idx}">
-              <button class="spot-row" onclick="toggleSpot(${s.idx}, '${s.name.replace(/'/g, "\\'")}', '${v.icon}')">
-                <span>${s.name}</span>
-                <span style="color:var(--muted);font-size:11px">▾</span>
-              </button>
-              <div class="spot-detail">
-                <div class="spot-detail-in">
-                  <div class="spot-thumb" id="sthumb-${s.idx}">${v.icon}</div>
-                  <div class="spot-meta">
-                    <p><strong>Location:</strong> ${s.addr || `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)} (NYC Area)`}</p>
-                    <p><strong>Info:</strong> ${s.note || `${v.label} spot from your New York Google Maps list.`}</p>
-                    <div class="links">
-                      <a class="btn-sm btn-primary" href="${dirUrl(s.lat, s.lng)}" target="_blank" rel="noopener">🧭 Directions</a>
-                      <a class="btn-sm" href="${mapUrl(s)}" target="_blank" rel="noopener">Open in Maps</a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `).join("")}
+          ${list.map(s => spotItemHtml(s, v)).join("")}
         </div>
       </div>`;
   }).join("");
 }
+
+document.getElementById("nearBtn").onclick = () => {
+  const btn = document.getElementById("nearBtn");
+  if (sortNearest) {
+    sortNearest = false;
+    btn.classList.remove("on");
+    btn.textContent = "📍 Nearest to me";
+    renderSpots();
+    return;
+  }
+  if (!navigator.geolocation) {
+    showToast("Geolocation not supported");
+    return;
+  }
+  btn.textContent = "Locating...";
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      sortNearest = true;
+      btn.classList.add("on");
+      btn.textContent = "✓ Nearest to me";
+      renderSpots();
+    },
+    err => {
+      btn.textContent = "📍 Nearest to me";
+      showToast("Location permission denied");
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+};
 
 window.toggleSpot = (idx, name, icon) => {
   const el = document.querySelector(`.spot-item[data-idx="${idx}"]`);
