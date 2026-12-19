@@ -612,26 +612,36 @@ function updateCountdown() {
 let activeCats = new Set(Object.keys(CATS));
 let routeDayIdx = 0;
 
+const isNycArea = p => p.lat >= 40.45 && p.lat <= 41.05 && p.lng >= -74.35 && p.lng <= -73.65;
+const ROUTE_DAYS = ITINERARY
+  .map(d => ({
+    ...d,
+    slots: d.slots
+      .map(s => ({ ...s, places: s.places.filter(isNycArea) }))
+      .filter(s => s.places.length > 0)
+  }))
+  .filter(d => d.slots.length > 0 && d.day !== "Sun 12/20");
+
 function getDefaultRouteDayIdx() {
   const today = new Date().toISOString().slice(0, 10);
-  const idx = ITINERARY.findIndex(d => d.date === today);
+  const idx = ROUTE_DAYS.findIndex(d => d.date === today);
   return idx >= 0 ? idx : 0;
 }
 
 function renderDayControls() {
   const sel = document.getElementById("daySelect");
   if (!sel.options.length) {
-    sel.innerHTML = ITINERARY.map((d, i) => `<option value="${i}">${d.day}</option>`).join("");
+    sel.innerHTML = ROUTE_DAYS.map((d, i) => `<option value="${i}">${d.day}</option>`).join("");
   }
   sel.value = String(routeDayIdx);
   document.getElementById("prevDayBtn").disabled = routeDayIdx <= 0;
-  document.getElementById("nextDayBtn").disabled = routeDayIdx >= ITINERARY.length - 1;
+  document.getElementById("nextDayBtn").disabled = routeDayIdx >= ROUTE_DAYS.length - 1;
 }
 
 function drawDayRoute() {
   if (!routeLayer || !routeMap) return;
   routeLayer.clearLayers();
-  const day = ITINERARY[routeDayIdx];
+  const day = ROUTE_DAYS[routeDayIdx];
   const pts = [];
   let stopNum = 0;
 
@@ -672,7 +682,7 @@ document.getElementById("prevDayBtn").onclick = () => {
   if (routeDayIdx > 0) { routeDayIdx--; renderDayControls(); drawDayRoute(); }
 };
 document.getElementById("nextDayBtn").onclick = () => {
-  if (routeDayIdx < ITINERARY.length - 1) { routeDayIdx++; renderDayControls(); drawDayRoute(); }
+  if (routeDayIdx < ROUTE_DAYS.length - 1) { routeDayIdx++; renderDayControls(); drawDayRoute(); }
 };
 document.getElementById("daySelect").onchange = e => {
   routeDayIdx = Number(e.target.value);
