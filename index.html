@@ -24,6 +24,19 @@ button{font:inherit;cursor:pointer;border:none;background:none}
 .wrap{max-width:960px;margin:0 auto;padding:14px}
 .view{display:none}.view.active{display:block}
 .map-view.active{display:flex;flex-direction:column;height:calc(100dvh - 86px);max-width:100%;padding:0}
+.route-bar{background:#fff;border-bottom:1px solid var(--border);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:500}
+.day-nav{display:flex;align-items:center;gap:6px;flex:1;justify-content:center}
+.nav-arrow{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;color:var(--text)}
+.nav-arrow:hover:not(:disabled){background:#f1f5f9}
+.nav-arrow:disabled{opacity:.35;cursor:default}
+.day-select{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--text);cursor:pointer}
+.route-pin{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;border:2.5px solid #fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.view-switch{display:inline-flex;background:#e2e8f0;padding:3px;border-radius:10px;margin-bottom:10px}
+.view-sw-btn{padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;color:#475569;transition:.15s}
+.view-sw-btn.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.spots-map-wrap{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:14px;background:#fff}
+.spots-map-wrap.hidden{display:none}
+#spotsMap{width:100%;height:380px}
 
 .next-card{background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border-radius:var(--r);padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 14px rgba(15,23,42,.12)}
 .next-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;font-weight:600}
@@ -60,6 +73,7 @@ button{font:inherit;cursor:pointer;border:none;background:none}
 .btn-sm{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--text)}
 .btn-sm:hover{background:#f1f5f9}
 .btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.leaflet-container a.btn-primary{color:#fff}
 .btn-primary:hover{background:#1d4ed8}
 
 .map-bar{background:#fff;border-bottom:1px solid var(--border);padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;z-index:500}
@@ -123,7 +137,7 @@ button{font:inherit;cursor:pointer;border:none;background:none}
     </div>
     <nav class="tabs">
       <button class="tab active" data-tab="itinerary">Itinerary</button>
-      <button class="tab" data-tab="map">Map</button>
+      <button class="tab" data-tab="map">Route Map</button>
       <button class="tab" data-tab="spots">All Spots (<span id="spotTotal">128</span>)</button>
     </nav>
   </div>
@@ -145,17 +159,34 @@ button{font:inherit;cursor:pointer;border:none;background:none}
 </main>
 
 <section id="tab-map" class="view map-view">
-  <div class="map-bar">
-    <div class="chips" id="mapFilters"></div>
-    <button class="loc-btn" id="locBtn" title="Center on my live location">◎ Me</button>
-    <button class="sync-btn" id="syncBtn">↻ Sync Map</button>
+  <div class="route-bar">
+    <div class="day-nav">
+      <button class="nav-arrow" id="prevDayBtn" aria-label="Previous day">&lt;</button>
+      <select class="day-select" id="daySelect" aria-label="Select day"></select>
+      <button class="nav-arrow" id="nextDayBtn" aria-label="Next day">&gt;</button>
+    </div>
+    <button class="loc-btn" id="routeLocBtn" title="Center on my live location">◎ Me</button>
   </div>
   <div id="map"></div>
 </section>
 
 <main id="tab-spots" class="wrap view">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px">
+    <div class="view-switch">
+      <button class="view-sw-btn on" id="swMapBtn">🗺️ Map View</button>
+      <button class="view-sw-btn" id="swListBtn">📋 List View</button>
+    </div>
+  </div>
+  <div class="spots-map-wrap" id="spotsMapWrap">
+    <div class="map-bar">
+      <div class="chips" id="mapFilters"></div>
+      <button class="loc-btn" id="locBtn" title="Center on my live location">◎ Me</button>
+      <button class="sync-btn" id="syncBtn">↻ Sync</button>
+    </div>
+    <div id="spotsMap"></div>
+  </div>
   <div class="spots-toolbar">
-    <input type="search" class="search-box" id="spotSearch" placeholder="Search NYC spots...">
+    <input type="search" class="search-box" id="spotSearch" placeholder="Search 128 NYC spots...">
     <button class="near-btn" id="nearBtn">📍 Nearest to me</button>
     <button class="sync-btn" id="syncBtnSpots">↻ Sync</button>
   </div>
@@ -429,15 +460,20 @@ function mapUrl(s) {
   return `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`;
 }
 
-let mapInit = false, leafletMap, markerLayer;
+let routeMapInit = false, routeMap, routeLayer;
+let spotsMapInit = false, spotsMap, markerLayer;
 document.querySelectorAll(".tab").forEach(t => {
   t.onclick = () => {
     document.querySelectorAll(".tab,.view").forEach(x => x.classList.remove("active"));
     t.classList.add("active");
     document.getElementById("tab-" + t.dataset.tab).classList.add("active");
     if (t.dataset.tab === "map") {
-      if (!mapInit) initMap();
-      setTimeout(() => leafletMap.invalidateSize(), 60);
+      if (!routeMapInit) initRouteMap();
+      setTimeout(() => routeMap.invalidateSize(), 60);
+    }
+    if (t.dataset.tab === "spots" && !document.getElementById("spotsMapWrap").classList.contains("hidden")) {
+      if (!spotsMapInit) initSpotsMap();
+      setTimeout(() => spotsMap.invalidateSize(), 60);
     }
   };
 });
@@ -574,6 +610,144 @@ function updateCountdown() {
 }
 
 let activeCats = new Set(Object.keys(CATS));
+let routeDayIdx = 0;
+
+function getDefaultRouteDayIdx() {
+  const today = new Date().toISOString().slice(0, 10);
+  const idx = ITINERARY.findIndex(d => d.date === today);
+  return idx >= 0 ? idx : 0;
+}
+
+function renderDayControls() {
+  const sel = document.getElementById("daySelect");
+  if (!sel.options.length) {
+    sel.innerHTML = ITINERARY.map((d, i) => `<option value="${i}">${d.day}</option>`).join("");
+  }
+  sel.value = String(routeDayIdx);
+  document.getElementById("prevDayBtn").disabled = routeDayIdx <= 0;
+  document.getElementById("nextDayBtn").disabled = routeDayIdx >= ITINERARY.length - 1;
+}
+
+function drawDayRoute() {
+  if (!routeLayer || !routeMap) return;
+  routeLayer.clearLayers();
+  const day = ITINERARY[routeDayIdx];
+  const pts = [];
+  let stopNum = 0;
+
+  day.slots.forEach(s => {
+    s.places.forEach(p => {
+      stopNum++;
+      const ll = [p.lat, p.lng];
+      pts.push(ll);
+      const icon = L.divIcon({
+        className: "",
+        html: `<div class="route-pin">${stopNum}</div>`,
+        iconSize: [26, 26],
+        iconAnchor: [13, 13]
+      });
+      L.marker(ll, { icon }).bindPopup(`
+        <div class="pop-title">${stopNum}. ${p.name}</div>
+        <span class="pop-cat" style="background:var(--accent)">${s.timeLabel} · ${s.drive}</span>
+        <div class="pop-addr">${s.note}</div>
+        <div class="pop-actions">
+          <a class="btn-sm btn-primary" href="${dirUrl(p.lat, p.lng)}" target="_blank" rel="noopener">🧭 Directions</a>
+          <a class="btn-sm" href="${p.url}" target="_blank" rel="noopener">Open in Maps</a>
+        </div>
+      `).addTo(routeLayer);
+    });
+  });
+
+  if (pts.length > 1) {
+    L.polyline(pts, { color: "#2563eb", weight: 4, opacity: 0.85, dashArray: "8, 6" }).addTo(routeLayer);
+  }
+  if (pts.length === 1) {
+    routeMap.setView(pts[0], 13);
+  } else if (pts.length > 1) {
+    routeMap.fitBounds(L.latLngBounds(pts), { padding: [36, 36] });
+  }
+}
+
+document.getElementById("prevDayBtn").onclick = () => {
+  if (routeDayIdx > 0) { routeDayIdx--; renderDayControls(); drawDayRoute(); }
+};
+document.getElementById("nextDayBtn").onclick = () => {
+  if (routeDayIdx < ITINERARY.length - 1) { routeDayIdx++; renderDayControls(); drawDayRoute(); }
+};
+document.getElementById("daySelect").onchange = e => {
+  routeDayIdx = Number(e.target.value);
+  renderDayControls();
+  drawDayRoute();
+};
+
+let userMarkerRoute = null, userHaloRoute = null;
+let userMarkerSpots = null, userHaloSpots = null;
+let watchId = null;
+
+function syncMarkerOnMap(mapObj, markerRef, haloRef, lat, lng, acc) {
+  if (!mapObj) return [markerRef, haloRef];
+  if (!markerRef) {
+    haloRef = L.circle([lat, lng], { radius: Math.min(acc || 40, 200), color: "#2563eb", fillColor: "#3b82f6", fillOpacity: 0.15, weight: 1 }).addTo(mapObj);
+    markerRef = L.circleMarker([lat, lng], { radius: 8, fillColor: "#2563eb", color: "#fff", weight: 3, opacity: 1, fillOpacity: 1 }).bindPopup("<b>You are here</b>").addTo(mapObj);
+  } else {
+    markerRef.setLatLng([lat, lng]);
+    haloRef.setLatLng([lat, lng]).setRadius(Math.min(acc || 40, 200));
+  }
+  return [markerRef, haloRef];
+}
+
+function updateLiveLocation(lat, lng, acc) {
+  userPos = { lat, lng };
+  [userMarkerRoute, userHaloRoute] = syncMarkerOnMap(routeMap, userMarkerRoute, userHaloRoute, lat, lng, acc);
+  [userMarkerSpots, userHaloSpots] = syncMarkerOnMap(spotsMap, userMarkerSpots, userHaloSpots, lat, lng, acc);
+  document.getElementById("locBtn").classList.add("on");
+  document.getElementById("routeLocBtn").classList.add("on");
+}
+
+function startLiveLocation(targetMap, centerOnFix = false) {
+  if (!navigator.geolocation) return;
+  if (watchId === null) {
+    watchId = navigator.geolocation.watchPosition(
+      pos => {
+        updateLiveLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+        if (centerOnFix && targetMap) {
+          targetMap.setView([pos.coords.latitude, pos.coords.longitude], 14);
+          centerOnFix = false;
+        }
+      },
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 10000 }
+    );
+  } else if (centerOnFix && userPos && targetMap) {
+    targetMap.setView([userPos.lat, userPos.lng], 14);
+  }
+}
+
+document.getElementById("routeLocBtn").onclick = () => {
+  if (!navigator.geolocation) return showToast("Geolocation not supported");
+  if (userPos && routeMap) routeMap.setView([userPos.lat, userPos.lng], 14);
+  else { showToast("Getting live location..."); startLiveLocation(routeMap, true); }
+};
+document.getElementById("locBtn").onclick = () => {
+  if (!navigator.geolocation) return showToast("Geolocation not supported");
+  if (userPos && spotsMap) spotsMap.setView([userPos.lat, userPos.lng], 14);
+  else { showToast("Getting live location..."); startLiveLocation(spotsMap, true); }
+};
+
+function initRouteMap() {
+  routeMapInit = true;
+  routeDayIdx = getDefaultRouteDayIdx();
+  routeMap = L.map("map").setView([40.742, -73.988], 12);
+  L.tileLayer("https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+    subdomains: ["0", "1", "2", "3"],
+    attribution: "&copy; Google Maps",
+    maxZoom: 20
+  }).addTo(routeMap);
+  routeLayer = L.layerGroup().addTo(routeMap);
+  renderDayControls();
+  drawDayRoute();
+  startLiveLocation(routeMap, false);
+}
 
 function renderFilters() {
   const counts = {};
@@ -603,63 +777,32 @@ function renderFilters() {
   });
 }
 
-let userMarker = null, userHalo = null, watchId = null;
-
-function updateLiveLocation(lat, lng, acc) {
-  userPos = { lat, lng };
-  if (!leafletMap) return;
-  if (!userMarker) {
-    userHalo = L.circle([lat, lng], { radius: Math.min(acc || 40, 200), color: "#2563eb", fillColor: "#3b82f6", fillOpacity: 0.15, weight: 1 }).addTo(leafletMap);
-    userMarker = L.circleMarker([lat, lng], { radius: 8, fillColor: "#2563eb", color: "#fff", weight: 3, opacity: 1, fillOpacity: 1 }).bindPopup("<b>You are here</b>").addTo(leafletMap);
-  } else {
-    userMarker.setLatLng([lat, lng]);
-    userHalo.setLatLng([lat, lng]).setRadius(Math.min(acc || 40, 200));
-  }
-  document.getElementById("locBtn").classList.add("on");
-}
-
-function startLiveLocation(centerOnFix = false) {
-  if (!navigator.geolocation) return;
-  if (watchId === null) {
-    watchId = navigator.geolocation.watchPosition(
-      pos => {
-        updateLiveLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
-        if (centerOnFix && leafletMap) {
-          leafletMap.setView([pos.coords.latitude, pos.coords.longitude], 14);
-          centerOnFix = false;
-        }
-      },
-      () => {},
-      { enableHighAccuracy: true, maximumAge: 10000 }
-    );
-  } else if (centerOnFix && userPos && leafletMap) {
-    leafletMap.setView([userPos.lat, userPos.lng], 14);
-  }
-}
-
-document.getElementById("locBtn").onclick = () => {
-  if (!navigator.geolocation) return showToast("Geolocation not supported");
-  if (userPos && leafletMap) {
-    leafletMap.setView([userPos.lat, userPos.lng], 14);
-  } else {
-    showToast("Getting live location...");
-    startLiveLocation(true);
-  }
-};
-
-function initMap() {
-  mapInit = true;
-  leafletMap = L.map("map").setView([40.742, -73.988], 12);
+function initSpotsMap() {
+  spotsMapInit = true;
+  spotsMap = L.map("spotsMap").setView([40.742, -73.988], 12);
   L.tileLayer("https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
     subdomains: ["0", "1", "2", "3"],
     attribution: "&copy; Google Maps",
     maxZoom: 20
-  }).addTo(leafletMap);
-  markerLayer = L.layerGroup().addTo(leafletMap);
+  }).addTo(spotsMap);
+  markerLayer = L.layerGroup().addTo(spotsMap);
   renderFilters();
   drawMarkers();
-  startLiveLocation(false);
+  startLiveLocation(spotsMap, false);
 }
+
+document.getElementById("swMapBtn").onclick = () => {
+  document.getElementById("swMapBtn").classList.add("on");
+  document.getElementById("swListBtn").classList.remove("on");
+  document.getElementById("spotsMapWrap").classList.remove("hidden");
+  if (!spotsMapInit) initSpotsMap();
+  setTimeout(() => spotsMap.invalidateSize(), 60);
+};
+document.getElementById("swListBtn").onclick = () => {
+  document.getElementById("swListBtn").classList.add("on");
+  document.getElementById("swMapBtn").classList.remove("on");
+  document.getElementById("spotsMapWrap").classList.add("hidden");
+};
 
 function drawMarkers() {
   if (!markerLayer) return;
