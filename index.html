@@ -155,8 +155,9 @@ button{font:inherit;cursor:pointer;border:none;background:none}
 
 <main id="tab-spots" class="wrap view">
   <div class="spots-toolbar">
-    <input type="search" class="search-box" id="spotSearch" placeholder="Search 127 NYC spots...">
+    <input type="search" class="search-box" id="spotSearch" placeholder="Search NYC spots...">
     <button class="near-btn" id="nearBtn">📍 Nearest to me</button>
+    <button class="sync-btn" id="syncBtnSpots">↻ Sync</button>
   </div>
   <div id="spotsAccordion"></div>
 </main>
@@ -688,7 +689,7 @@ function showToast(msg) {
   setTimeout(() => t.style.display = "none", 3000);
 }
 
-const LIST_RPC = "https://www.google.com/maps/preview/entitylist/getlist?authuser=0&hl=en&gl=us&pb=%211m4%211saYIv6IhC44qaB-zcr1E-nQ%212e1%213m1%211e1%212e2%213e2%214i500%216m3%211sMPcma9n6GNOrwbkPzeOQ4Ao%2115i204459%2128e2%2116b1";
+const LIST_RPC_BASE = "https://www.google.com/maps/preview/entitylist/getlist?authuser=0&hl=en&gl=us&pb=%211m4%211saYIv6IhC44qaB-zcr1E-nQ%212e1%213m1%211e1%212e2%213e2%214i500";
 
 function autoCat(name) {
   const n = name.toLowerCase();
@@ -702,6 +703,10 @@ function autoCat(name) {
   return "landmarks";
 }
 
+function toHex64(s) {
+  try { return "0x" + BigInt.asUintN(64, BigInt(s)).toString(16); } catch { return ""; }
+}
+
 function parseRpcText(raw) {
   const clean = raw.startsWith(")]}'") ? raw.split("\n").slice(1).join("\n") : raw;
   const data = JSON.parse(clean);
@@ -709,6 +714,8 @@ function parseRpcText(raw) {
   return items.map(it => {
     const loc = it[1] || [];
     const coords = (loc[5] && loc[5].length >= 4) ? loc[5] : [0,0,40.75,-73.98];
+    const fids = loc[6];
+    const ftid = (fids && fids.length >= 2) ? `${toHex64(fids[0])}:${toHex64(fids[1])}` : "";
     return {
       name: it[2],
       cat: autoCat(it[2]),
@@ -716,38 +723,59 @@ function parseRpcText(raw) {
       lng: +coords[3].toFixed(6),
       addr: loc[2] || "",
       note: it[3] || "",
-      ftid: ""
+      ftid
     };
   });
 }
 
-document.getElementById("syncBtn").onclick = async () => {
+function applySyncedSpots(fresh) {
+  const prevNames = new Set(spots.map(s => s.name + "|" + s.lat));
+  const nextNames = new Set(fresh.map(s => s.name + "|" + s.lat));
+  const added = fresh.filter(s => !prevNames.has(s.name + "|" + s.lat)).length;
+  const removed = spots.filter(s => !nextNames.has(s.name + "|" + s.lat)).length;
+
+  spots = fresh;
+  localStorage.setItem("nyc_spots_v1", JSON.stringify(spots));
+  document.getElementById("spotTotal").textContent = spots.length;
+  document.getElementById("spotSearch").placeholder = `Search ${spots.length} NYC spots...`;
+  renderFilters();
+  drawMarkers();
+  renderSpots();
+
+  const diffParts = [];
+  if (added) diffParts.push(`+${added} added`);
+  if (removed) diffParts.push(`-${removed} removed`);
+  const diffStr = diffParts.length ? ` (${diffParts.join(", ")})` : " (no changes)";
+  showToast(`Synced! ${spots.length} spots${diffStr}`);
+}
+
+async function syncGoogleMapsList() {
   showToast("Syncing with Google Maps...");
+  const ts = Date.now();
+  const liveRpc = `${LIST_RPC_BASE}&_ts=${ts}`;
   const urls = [
-    LIST_RPC,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(LIST_RPC)}`
+    liveRpc,
+    `https://corsproxy.io/?url=${encodeURIComponent(liveRpc)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(liveRpc)}`
   ];
   for (const u of urls) {
     try {
-      const r = await fetch(u);
+      const r = await fetch(u, { cache: "no-store" });
       if (r.ok) {
         const txt = await r.text();
         const fresh = parseRpcText(txt);
         if (fresh.length) {
-          spots = fresh;
-          localStorage.setItem("nyc_spots_v1", JSON.stringify(spots));
-          document.getElementById("spotTotal").textContent = spots.length;
-          renderFilters();
-          drawMarkers();
-          renderSpots();
-          showToast(`Synced! ${spots.length} spots up to date.`);
+          applySyncedSpots(fresh);
           return;
         }
       }
     } catch {}
   }
   document.getElementById("syncModal").style.display = "flex";
-};
+}
+
+document.getElementById("syncBtn").onclick = syncGoogleMapsList;
+document.getElementById("syncBtnSpots").onclick = syncGoogleMapsList;
 
 document.getElementById("syncCancel").onclick = () => document.getElementById("syncModal").style.display = "none";
 document.getElementById("syncApply").onclick = () => {
