@@ -239,7 +239,7 @@ const ITINERARY = [
     day: "Mon 12/21",
     date: "2026-12-21",
     slots: [
-      { id:"mon-bk", start:"06:00", end:"09:00", leave:"06:00 AM", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
+      { id:"mon-bk", start:"06:00", end:"09:00", leave:"", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
         note:"Breakfast at Home2 Suites Silver Spring before checkout.",
         places:[{name:"Home2 Suites Silver Spring", url:"https://maps.app.goo.gl/TKnJRaCehR8kUoJa8", lat:39.019715, lng:-76.977490}]
       },
@@ -278,7 +278,7 @@ const ITINERARY = [
     day: "Tue 12/22",
     date: "2026-12-22",
     slots: [
-      { id:"tue-bk", start:"06:00", end:"08:50", leave:"06:00 AM", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
+      { id:"tue-bk", start:"06:00", end:"08:50", leave:"", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
         note:"Breakfast at Home2 Suites by Hilton Newark Airport.",
         places:[{name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}]
       },
@@ -314,7 +314,7 @@ const ITINERARY = [
     day: "Wed 12/23",
     date: "2026-12-23",
     slots: [
-      { id:"wed-bk", start:"06:00", end:"09:00", leave:"06:00 AM", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
+      { id:"wed-bk", start:"06:00", end:"09:00", leave:"", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
         note:"Breakfast at hotel before heading to Chelsea / Pier 57.",
         places:[{name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}]
       },
@@ -350,6 +350,10 @@ const ITINERARY = [
     day: "Thu 12/24",
     date: "2026-12-24",
     slots: [
+      { id:"thu-bk", start:"06:00", end:"09:00", leave:"", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
+        note:"Breakfast at Home2 Suites by Hilton Newark Airport.",
+        places:[{name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}]
+      },
       { id:"thu-jh", start:"19:00", end:"22:00", leave:"06:15 PM", timeLabel:"7:00–10:00 PM", title:"Jackson Heights, Bengali Market & Dera", drive:"🚗 ~45 min drive", wiki:"Jackson Heights, Queens", icon:"🍛",
         note:"Explore Jackson Heights & Bengali Market, and eat dinner at Dera Restaurant (7:00–10:00 PM).",
         places:[
@@ -370,6 +374,10 @@ const ITINERARY = [
     day: "Fri 12/25",
     date: "2026-12-25",
     slots: [
+      { id:"fri-bk", start:"06:00", end:"09:00", leave:"", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
+        note:"Breakfast at Home2 Suites by Hilton Newark Airport.",
+        places:[{name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}]
+      },
       { id:"fri-jummah", start:"13:00", end:"14:00", leave:"12:30 PM", timeLabel:"1:00–2:00 PM", title:"Jummah Prayer (Dar-Ul Islam or Rahmah)", drive:"🚗 ~10–15 min drive", wiki:"Newark, New Jersey", icon:"🕌",
         note:"Masjid Dar-Ul Islam (Elizabeth, NJ): Jummah 1:00 PM (confirm: 908-469-4323) · Masjid Rahmah (Newark, NJ): Jummah 1:00 PM. Arrive ~12:45 PM for Khutbah.",
         places:[
@@ -387,8 +395,18 @@ const ITINERARY = [
     ]
   },
   {
-    day: "Wed–Sat Flex",
+    day: "Sat 12/26",
     date: "2026-12-26",
+    slots: [
+      { id:"sat-bk", start:"06:00", end:"09:00", leave:"", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
+        note:"Breakfast at Home2 Suites by Hilton Newark Airport.",
+        places:[{name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}]
+      }
+    ]
+  },
+  {
+    day: "Wed–Sat Flex",
+    date: "2026-12-27",
     slots: [
       { id:"flex-all", start:"00:00", end:"23:59", leave:"Flexible", timeLabel:"Rest of Wed–Sat", title:"Do Whatever / Flex Spots", drive:"Flexible", wiki:"Central Park", icon:"🗽",
         note:"Central Park · Freeman Alley · Little Italy · Nishaan (12pm–12am) · SoHo · Caffè Panna (1:30–9:30pm) · Jackson Heights (Thu) · Morgan Library (10:30am–5pm) · Yummy Cheese Pasta (12–11pm) · Drama Book Shop (10am–7pm) · NY Public Library (10am–6pm).",
@@ -500,7 +518,7 @@ function renderItinerary() {
   let activeId = null, nextUpcomingId = null;
 
   ITINERARY.forEach(day => {
-    if (day.date === "2026-12-26") return;
+    if (day.date === "2026-12-27") return;
     day.slots.forEach(s => {
       const st = parseDt(day.date, s.start), en = parseDt(day.date, s.end);
       if (now >= st && now <= en && !activeId) activeId = s.id;
@@ -524,7 +542,7 @@ function renderItinerary() {
               <span class="slot-time">${s.timeLabel}</span>
               <div class="slot-head">
                 <div class="slot-name">${s.title}</div>
-                <div class="slot-sub"><span>${s.drive}</span><span>Leave: ${s.leave}</span></div>
+                <div class="slot-sub"><span>${s.drive}</span>${s.leave ? `<span>Leave: ${s.leave}</span>` : ""}</div>
               </div>
               <span class="chev">▼</span>
             </button>
@@ -576,7 +594,7 @@ function updateCountdown() {
   document.getElementById("clockTxt").textContent = now.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) + " · Dec 20–25";
   let target = null, current = null;
   for (const day of ITINERARY) {
-    if (day.date === "2026-12-26") continue;
+    if (day.date === "2026-12-27") continue;
     for (const s of day.slots) {
       const lv = parseLeaveDt(day.date, s.leave, s.start);
       const st = parseDt(day.date, s.start);
@@ -604,9 +622,9 @@ function updateCountdown() {
   const pad = n => String(n).padStart(2, "0");
   lbl.textContent = current ? `Now: ${current.title} · Next` : "Next Event";
   ttl.textContent = target.slot.title;
-  meta.textContent = `${target.day} · Leave by ${target.slot.leave} (${target.slot.drive})`;
+  meta.textContent = target.slot.leave ? `${target.day} · Leave by ${target.slot.leave} (${target.slot.drive})` : `${target.day} · ${target.slot.timeLabel} (${target.slot.drive})`;
   cd.textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
-  sub.textContent = "until leave";
+  sub.textContent = target.slot.leave ? "until leave" : "until start";
 }
 
 let activeCats = new Set(Object.keys(CATS));
@@ -620,7 +638,7 @@ const ROUTE_DAYS = ITINERARY
       .map(s => ({ ...s, places: s.places.filter(isNycArea) }))
       .filter(s => s.places.length > 0)
   }))
-  .filter(d => d.slots.length > 0 && d.day !== "Sun 12/20" && d.day !== "Wed–Sat Flex");
+  .filter(d => d.slots.length > 0 && d.day !== "Sun 12/20" && d.day !== "Sat 12/26" && d.day !== "Wed–Sat Flex");
 
 function getDefaultRouteDayIdx() {
   const today = new Date().toISOString().slice(0, 10);
