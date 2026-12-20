@@ -390,6 +390,10 @@ const ITINERARY = [
         note:"Breakfast at Home2 Suites by Hilton Newark Airport.",
         places:[{name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}]
       },
+      { id:"fri-checkout", start:"11:00", end:"11:15", leave:"11:00 AM", timeLabel:"11:00 AM", title:"Hotel Check Out", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🧳",
+        note:"Check out of Home2 Suites by Hilton Newark Airport by 11:00 AM.",
+        places:[{name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}]
+      },
       { id:"fri-jummah", start:"13:00", end:"14:00", leave:"12:30 PM", timeLabel:"1:00–2:00 PM", title:"Jummah Prayer (Dar-Ul Islam or Rahmah)", drive:"🚗 ~10–15 min drive", wiki:"Newark, New Jersey", icon:"🕌",
         note:"Masjid Dar-Ul Islam (Elizabeth, NJ): Jummah 1:00 PM (confirm: 908-469-4323) · Masjid Rahmah (Newark, NJ): Jummah 1:00 PM. Arrive ~12:45 PM for Khutbah.",
         places:[
@@ -407,16 +411,6 @@ const ITINERARY = [
       { id:"fri-dilly", start:"16:45", end:"23:59", leave:"", timeLabel:"4:45 PM onwards", title:"Dilly Dally", drive:"Flexible", wiki:"New York City", icon:"🗽",
         note:"Do whatever.",
         places:[]
-      }
-    ]
-  },
-  {
-    day: "Sat 12/26",
-    date: "2026-12-26",
-    slots: [
-      { id:"sat-bk", start:"06:00", end:"09:00", leave:"", timeLabel:"6:00–9:00 AM", title:"Hotel Breakfast", drive:"At hotel", wiki:"Home2 Suites by Hilton", icon:"🍳",
-        note:"Breakfast at Home2 Suites by Hilton Newark Airport.",
-        places:[{name:"Home2 Suites Newark Airport", url:"https://maps.app.goo.gl/8o1StRX8bRYVBR159", lat:40.709580, lng:-74.171472}]
       }
     ]
   }
@@ -637,7 +631,7 @@ const ROUTE_DAYS = ITINERARY
       .map(s => ({ ...s, places: s.places.filter(isNycArea) }))
       .filter(s => s.places.length > 0)
   }))
-  .filter(d => d.slots.length > 0 && d.day !== "Sun 12/20" && d.day !== "Sat 12/26" && d.day !== "Wed–Sat Flex");
+  .filter(d => d.slots.length > 0 && d.day !== "Sun 12/20");
 
 function getDefaultRouteDayIdx() {
   const today = new Date().toISOString().slice(0, 10);
