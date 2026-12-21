@@ -922,14 +922,15 @@ function applySyncedSpots(fresh, silent = false) {
   if (!silent || added || removed) showToast(`Synced! ${spots.length} spots${diffStr}`);
 }
 
+const LIVE_SYNC_URL = "https://script.google.com/macros/s/AKfycbxxe-dJzEkSYlZ90Uh6SArKPgqGU7_PaIq1VT9h719EASGCBHZ0FJkjfRRjSpgjBGp3/exec";
+
 async function syncGoogleMapsList(silent = false) {
-  if (!silent) showToast("Syncing spots...");
+  if (!silent) showToast("Syncing with Google Maps...");
   const ts = Date.now();
-  const liveRpc = `${LIST_RPC_BASE}&_ts=${ts}`;
   try {
     const ctrl = new AbortController();
-    setTimeout(() => ctrl.abort(), 3500);
-    const r = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(liveRpc)}`, { cache: "no-store", signal: ctrl.signal });
+    setTimeout(() => ctrl.abort(), 10000);
+    const r = await fetch(`${LIVE_SYNC_URL}?_ts=${ts}`, { signal: ctrl.signal });
     if (r.ok) {
       const fresh = parseRpcText(await r.text());
       if (fresh.length) {
@@ -938,17 +939,7 @@ async function syncGoogleMapsList(silent = false) {
       }
     }
   } catch {}
-  try {
-    const r = await fetch(`./spots.json?_ts=${ts}`, { cache: "no-store" });
-    if (r.ok) {
-      const fresh = await r.json();
-      if (Array.isArray(fresh) && fresh.length) {
-        applySyncedSpots(fresh, silent);
-        return;
-      }
-    }
-  } catch {}
-  if (!silent) showToast(`Live Google Maps blocked by CORS (${spots.length} cached spots).`);
+  if (!silent) showToast(`Sync failed — showing ${spots.length} cached spots.`);
 }
 
 document.getElementById("syncBtn").onclick = () => syncGoogleMapsList(false);
